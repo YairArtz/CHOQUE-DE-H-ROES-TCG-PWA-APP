@@ -3313,7 +3313,7 @@ async function cargarTramo(id) {
   // v404 · [personaje:id] x, z, nombre, modelo, escala, color, saludo (uno al azar cada vez | …), paginas (habla en orden), tienda = modista
   def.personajes = secs.filter(s => s._sec === 'personaje').map(s => ({ id: s._id, x: num(s.x, 0), z: num(s.z, 0), nombre: s.nombre || s._id, modelo: String(s.modelo || s._id + '.glb').trim(),
     escala: num(s.escala, 1.9), color: s.color || '#7fe0a8', saludo: pp(s.saludo), paginas: pp(s.paginas), tienda: String(s.tienda || '').trim().toLowerCase(), aura: s.aura || '', espiritu: /^(si|sí|1|true)$/i.test(String(s.espiritu || '').trim()),
-    saludo_final: pp(s.saludo_final), paginas_final: pp(s.paginas_final), alto_rel: num(s.alto_rel, 0), humo: String(s.humo || '').trim(),
+    saludo_final: pp(s.saludo_final), paginas_final: pp(s.paginas_final), voz: String(s.voz || '').trim(), alto_rel: num(s.alto_rel, 0), humo: String(s.humo || '').trim(),
     aparece: String(s.aparece || '').trim().toLowerCase(), copia: /^(si|sí|1|true)$/i.test(String(s.copia || '').trim()),
     ropa: { capa: s.capa, pecho: s.pecho, pant: s.pantalon || s.pant, zap: s.zapatos || s.zap, ojos: s.ojos, blanco: s.blanco_ojos || s.blanco, masc: s.mascara, e_capa: s.estampado_capa, e_pecho: s.estampado_pecho, e_espalda: s.estampado_espalda, e_hombro: s.estampado_capucha } }));
   // v406 · aparece = final → solo cuando ya venciste a Vellond · aparece = antes → solo antes      // v405 · *_final = lo que dicen cuando ya venciste a Vellond
@@ -3526,7 +3526,8 @@ async function abrirTramo(id, bajada) {
     koatl: def.koatl ? koatlJSON(def, e) : null,
     guias: (def.personajes || []).filter(q => !q.aparece || (q.aparece === 'final' ? juegoTerminado() : q.aparece === 'antes' ? !juegoTerminado() : true)).map(q => { const fin = juegoTerminado(), P = fin && q.paginas_final.length ? q.paginas_final : fin && q.saludo_final.length ? [] : q.paginas, Sd = fin && q.saludo_final.length ? q.saludo_final : q.saludo;
       const pg = P.length ? P : Sd.length ? [Sd[Math.floor(Math.random() * Sd.length)]] : ['…'];
-      return { id: 'pj_' + q.id, x: q.x, z: q.z, auto: false, paginas: pg, ruta: pg, tienda: !!q.tienda, nombre: q.nombre, txt: 'Hablar con ' + String(q.nombre).split('·')[0].trim(), color: q.color, escala: q.escala,
+      if (q.voz && !/^(no|0|false)$/i.test(q.voz)) VOZ_PJ['pj_' + q.id] = q.voz.split('|').map(x => x.trim()).filter(Boolean);
+      return { id: 'pj_' + q.id, voz: !/^(no|0|false)$/i.test(q.voz || '') && vocesGuia('pj_' + q.id).length > 0, x: q.x, z: q.z, auto: false, paginas: pg, ruta: pg, tienda: !!q.tienda, nombre: q.nombre, txt: 'Hablar con ' + String(q.nombre).split('·')[0].trim(), color: q.color, escala: q.escala,
         espiritu: q.espiritu, aura: q.aura || q.color, alto_rel: q.alto_rel || undefined, humo: q.humo || undefined,
         ...(q.copia ? { modelo: jugModelo(), escala: +(CFG.tramo_modelo_escala || 1.6), ropa: ropaCopia(q.ropa) } : { modelo: q.modelo.includes('/') ? q.modelo : 'assets/nexotlan/personajes/' + q.modelo }) }; }),
     puerta_abierta: !!e.puerta, puerta_texto: String(h.puerta_texto || '').trim() || undefined,      // v404 · la Puerta Ancestral del Atrio
@@ -3534,14 +3535,14 @@ async function abrirTramo(id, bajada) {
     sitho: def.sitho ? (() => {
       const sal = def.sitho.saludo.length ? def.sitho.saludo : ['Ah, viajero… Aun en el camino, el Mercado viaja conmigo. ¿Qué te llevas hoy?'];
       const pg = [sal[Math.floor(Math.random() * sal.length)]];
-      return { id: 'sitho', x: def.sitho.x, z: def.sitho.z, auto: false, paginas: pg, ruta: pg, tienda: true, espiritu: true, aura: '#2ef0d0',
+      return { id: 'sitho', voz: vocesGuia('sitho').length > 0, x: def.sitho.x, z: def.sitho.z, auto: false, paginas: pg, ruta: pg, tienda: true, espiritu: true, aura: '#2ef0d0',
         nombre: 'Doctor Sitho · Mercader de recuerdos', txt: 'Hablar con el Doctor Sitho', color: '#5ff5df', escala: +(CFG.tramo_sitho_escala || 1.75),
         modelo: (m => m.includes('/') ? m : 'assets/nexotlan/personajes/' + m)(String(CFG.tramo_sitho_modelo || 'sitho.glb').trim()) };
     })() : null,
     guia: def.guia ? (() => {      // v304 · la primera vez en una ruta Nextor habla solo; la primera ruta de todas, además explica qué son las rutas
       const intro = String(CFG.tramo_guia_intro || GUIA_INTRO).split('|').map(x => x.trim()).filter(Boolean);
       const auto = !e.guia, pags = (auto && !(S.guiaIntro) ? intro : []).concat(def.guia.paginas);
-      return { x: def.guia.x, z: def.guia.z, auto, paginas: pags, al_acercar: auto && def.guia.al_acercar, ruta: def.guia.paginas.length ? def.guia.paginas : intro,
+      return { voz: vocesGuia('nextor').length > 0, x: def.guia.x, z: def.guia.z, auto, paginas: pags, al_acercar: auto && def.guia.al_acercar, ruta: def.guia.paginas.length ? def.guia.paginas : intro,
         nombre: 'Nextor · Guía de Nexotlan', escala: +(CFG.tramo_guia_escala || 2.2),
         modelo: (m => m.includes('/') ? m : 'assets/nexotlan/personajes/' + m)(String(CFG.tramo_guia_modelo || 'nextor.glb').trim()) };
     })() : null,
@@ -5428,7 +5429,8 @@ function itemsContenido() {
   if (CFG.mapa) add([DIR + CFG.mapa], 'img');
   SUBS.forEach(sb => { if (sb.imagen) add([DIR + sb.imagen], 'img'); aud(sb.musica); });
   img(CFG.fondo_titulo, 'titulo'); img(CFG.logo, 'titulo'); img(CFG.fondo_carga, 'titulo');
-  frasesComenzarLista().forEach(aud); ['mover', 'aceptar', 'atras', 'abrir'].forEach(k => aud(uiSonUrl(k)));      // v442 · frases de COMENZAR y sonidos de interfaz también offline
+  frasesComenzarLista().forEach(aud); ['koatl', 'nextor', 'sitho', 'modista'].forEach(id => vocesGuia(id).forEach(f => aud(f.includes('/') ? f : DIR + 'sonidos/' + f)));      // v443 · voces de los guías offline
+  ['mover', 'aceptar', 'atras', 'abrir'].forEach(k => aud(uiSonUrl(k)));      // v442 · frases de COMENZAR y sonidos de interfaz también offline
   aud(CFG.musica); aud(CFG.musica_titulo); aud(CFG.musica_choque); aud(CFG.sonido_monedas); aud(CFG.audio_final); fondos(CFG);
   DIST.forEach(d => { img(d.paisaje, 'paisajes'); aud(d.musica); aud(d.musica_choque); fondos(d); });
   PTS.forEach(p => {
@@ -6453,8 +6455,14 @@ const NX_SFX = {
 const _voces = {};
 // v379 · VOZ DE KOATL (y de cualquier guía): dice una frase al azar al hablarle, sin repetir la anterior.
 //        [config] tramo_koatl_voz = a.mp3 | b.mp3 (si no se pone: las 4 frases de koatl_voz_*.mp3) · tramo_koatl_voz = no para quitarla
-const VOZ_GUIA_DEF = { koatl: 'koatl_voz_defensor.mp3 | koatl_voz_hola.mp3 | koatl_voz_mision.mp3 | koatl_voz_retirarme.mp3' };
-function vocesGuia(id) { const v = String(CFG['tramo_' + id + '_voz'] || VOZ_GUIA_DEF[id] || '').trim(); return /^(no|0|false)$/i.test(v) ? [] : v.split('|').map(x => x.trim()).filter(Boolean); }
+const VOZ_GUIA_DEF = { koatl: 'koatl_voz_defensor.mp3 | koatl_voz_hola.mp3 | koatl_voz_mision.mp3 | koatl_voz_retirarme.mp3',
+  // v443 · voces de Nextor, el Doctor Sitho y la Modista (4 frases cada uno en assets/nexotlan/sonidos/; si aún no existen, no suena nada)
+  nextor: 'nextor_voz_1.mp3 | nextor_voz_2.mp3 | nextor_voz_3.mp3 | nextor_voz_4.mp3',
+  sitho: 'sitho_voz_1.mp3 | sitho_voz_2.mp3 | sitho_voz_3.mp3 | sitho_voz_4.mp3',
+  modista: 'modista_voz_1.mp3 | modista_voz_2.mp3 | modista_voz_3.mp3 | modista_voz_4.mp3' };
+const VOZ_PJ = {};      // v443 · voz propia de un [personaje] de ruta (voz = a.mp3 | b.mp3)
+const vozId = id => { id = String(id || ''); return id === 'guia' ? 'nextor' : id.replace(/^pj_/, ''); };      // Nextor llega como "guia"; los [personaje] como pj_<id>
+function vocesGuia(id) { if (VOZ_PJ[id]) return VOZ_PJ[id]; id = vozId(id); const v = String(CFG['tramo_' + id + '_voz'] || VOZ_GUIA_DEF[id] || '').trim(); return /^(no|0|false)$/i.test(v) ? [] : v.split('|').map(x => x.trim()).filter(Boolean); }
 let _vozGuiaUlt = '';
 window.nxVozGuia = function (id) {
   const L = vocesGuia(id); if (MUTE || !L.length) return;

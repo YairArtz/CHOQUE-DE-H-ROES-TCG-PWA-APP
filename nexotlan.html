@@ -1953,7 +1953,7 @@ body:has(#sTramo.on) .modal:not(#mPausa){backdrop-filter:none!important;-webkit-
   <a class="esq" href="index.html">← MENÚ</a>
   <div class="t-kicker">Choque de Héroes · Modo Aventura</div>
   <img class="t-logo" id="tLogo" alt="" hidden>
-  <nexotlan-logo class="t-logo-anim" id="tLogoAnim" mode="wait" hidden></nexotlan-logo>
+  <nexotlan-logo class="t-logo-anim" id="tLogoAnim" mode="wait" muted hidden></nexotlan-logo>
   <div class="t-title" id="tTitulo">NEXOTLAN</div>
   <div class="t-sub" id="tSub">La ciudad entre dimensiones</div>
   <!-- v276 · Pantalla de título: solo COMENZAR; después se pasa a la selección de partidas -->
@@ -5987,11 +5987,31 @@ function faseTitulo(f, anim) {
 }
 $('tAnio').textContent = Math.max(2026, new Date().getFullYear());
 if (PC_PARTIDAS) faseTitulo('partidas', false);
+// v440 · FRASES DE COMENZAR: al pulsar COMENZAR suena una al azar.
+//   Archivos: assets/nexotlan/sonidos/comenzar_1.mp3 … comenzar_5.mp3
+//   [config] frases_comenzar = otros archivos separados por | (vacío = los 5 de arriba · no = sin frases) · volumen_frases = 0.9
+//   Si un archivo aún no existe se prueba otro; si no hay ninguno, no suena nada.
+const FRASES_COM = { usadas: [] };
+function frasesComenzarLista() {
+  const v = String((CFG && CFG.frases_comenzar) || '').trim(); if (/^(no|0|false)$/i.test(v)) return [];
+  const L = v ? v.split('|').map(x => x.trim()).filter(Boolean) : [1, 2, 3, 4, 5].map(i => 'comenzar_' + i + '.mp3');
+  return L.map(f => f.includes('/') ? f.replace(/^\.?\//, '') : DIR + 'sonidos/' + f);
+}
+function fraseComenzar() {
+  if (MUTE) return; const L = frasesComenzarLista(); if (!L.length) return;
+  let pend = L.filter(u => !FRASES_COM.usadas.includes(u)); if (!pend.length) { FRASES_COM.usadas = []; pend = L.slice(); }      // no repite hasta oír todas
+  const prueba = lista => { if (!lista.length) return; const u = lista[Math.floor(Math.random() * lista.length)];
+    const a = new Audio(u); a.volume = Math.max(0, Math.min(1, +(CFG && CFG.volumen_frases) || 0.9));
+    a.onerror = () => prueba(lista.filter(x => x !== u));
+    a.play().then(() => FRASES_COM.usadas.push(u)).catch(() => {}); };
+  prueba(pend);
+}
 $('tComenzar').onclick = () => {
   const b = $('tComenzar'); if (b.disabled || b.classList.contains('dispara')) return;
   b.classList.add('dispara');
   const fl = document.querySelector('#tPortal .tp-flash'); if (fl && fl.animate) fl.animate([{ opacity: 0 }, { opacity: .55, offset: .25 }, { opacity: 0 }], { duration: 750, easing: 'ease-out' });
   try { if (window.GP) GP.vibrar(60, .4); } catch (e) {}
+  try { fraseComenzar(); } catch (e) {}      // v440 · una de las 5 frases al azar (el clic de los menús lo pone el sonido de interfaz)
   setTimeout(() => { b.classList.remove('dispara'); faseTitulo('partidas', true); }, 360);
 };
 $('tAtras').onclick = () => faseTitulo('portada', true);
@@ -6662,6 +6682,7 @@ window.nxUiSon = function (k) {
     UISON.t = now; UISON.ult = k; } catch (e) {}
 };
 ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => uiSonCargar(), { once: true, capture: true }));      // se preparan con el primer toque (los navegadores lo exigen)
+try { uiSonCargar(); } catch (e) {}      // v440 · se cargan desde el arranque: así el clic de COMENZAR (el primero) también suena
 const UI_ATRAS = /^\s*(✕|×|←|⮌|‹|cancelar|cerrar|atr[aá]s|volver|salir|regresar|ahora no|descartar)/i;
 document.addEventListener('click', ev => {
   const el = ev.target && ev.target.closest && ev.target.closest('button, .bt, [role="button"], a.esq'); if (!el || el.disabled || el.closest('#trFrame')) return;

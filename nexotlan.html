@@ -5428,6 +5428,7 @@ function itemsContenido() {
   if (CFG.mapa) add([DIR + CFG.mapa], 'img');
   SUBS.forEach(sb => { if (sb.imagen) add([DIR + sb.imagen], 'img'); aud(sb.musica); });
   img(CFG.fondo_titulo, 'titulo'); img(CFG.logo, 'titulo'); img(CFG.fondo_carga, 'titulo');
+  frasesComenzarLista().forEach(aud); ['mover', 'aceptar', 'atras', 'abrir'].forEach(k => aud(uiSonUrl(k)));      // v442 · frases de COMENZAR y sonidos de interfaz también offline
   aud(CFG.musica); aud(CFG.musica_titulo); aud(CFG.musica_choque); aud(CFG.sonido_monedas); aud(CFG.audio_final); fondos(CFG);
   DIST.forEach(d => { img(d.paisaje, 'paisajes'); aud(d.musica); aud(d.musica_choque); fondos(d); });
   PTS.forEach(p => {
@@ -5997,14 +5998,20 @@ function frasesComenzarLista() {
   const L = v ? v.split('|').map(x => x.trim()).filter(Boolean) : [1, 2, 3, 4, 5].map(i => 'comenzar_' + i + '.mp3');
   return L.map(f => f.includes('/') ? f.replace(/^\.?\//, '') : DIR + 'sonidos/' + f);
 }
+// v442 · se precargan al abrir la portada: al pulsar suena al instante (antes se descargaba en el clic y, si faltaba
+//        alguna, se probaba la siguiente por red → sonaba hasta la pantalla de partidas). Solo se eligen las que sí existen.
+function frasesPrecargar() {
+  if (FRASES_COM.listas) return; FRASES_COM.listas = [];
+  frasesComenzarLista().forEach(u => { const a = new Audio(); a.preload = 'auto';
+    a.addEventListener('canplaythrough', () => { if (!FRASES_COM.listas.some(x => x.u === u)) FRASES_COM.listas.push({ u, a }); }, { once: true });
+    a.addEventListener('error', () => {}, { once: true }); a.src = u; try { a.load(); } catch (e) {} });
+}
 function fraseComenzar() {
-  if (MUTE) return; const L = frasesComenzarLista(); if (!L.length) return;
-  let pend = L.filter(u => !FRASES_COM.usadas.includes(u)); if (!pend.length) { FRASES_COM.usadas = []; pend = L.slice(); }      // no repite hasta oír todas
-  const prueba = lista => { if (!lista.length) return; const u = lista[Math.floor(Math.random() * lista.length)];
-    const a = new Audio(u); a.volume = Math.max(0, Math.min(1, +(CFG && CFG.volumen_frases) || 0.9));
-    a.onerror = () => prueba(lista.filter(x => x !== u));
-    a.play().then(() => FRASES_COM.usadas.push(u)).catch(() => {}); };
-  prueba(pend);
+  if (MUTE) return; frasesPrecargar(); const L = FRASES_COM.listas || []; if (!L.length) return;      // ninguna lista aún = no se espera a la red
+  let pend = L.filter(x => !FRASES_COM.usadas.includes(x.u)); if (!pend.length) { FRASES_COM.usadas = []; pend = L.slice(); }      // no repite hasta oír todas
+  const x = pend[Math.floor(Math.random() * pend.length)]; FRASES_COM.usadas.push(x.u);
+  try { x.a.pause(); x.a.currentTime = 0; } catch (e) {}
+  x.a.volume = Math.max(0, Math.min(1, +(CFG && CFG.volumen_frases) || 0.9)); const p = x.a.play(); if (p) p.catch(() => {});
 }
 $('tComenzar').onclick = () => {
   const b = $('tComenzar'); if (b.disabled || b.classList.contains('dispara')) return;
@@ -6739,6 +6746,7 @@ $('dCaja').addEventListener('click', e => { if (!e.target.closest('.d-ops')) { e
   //        suena el "stomp" del logo animado ni la música de la portada.
   const deChoque = !!(S && S.baraja && S.pendiente);
   if (deChoque) { window.__nxSinLogo = true; const A = $('tLogoAnim'); if (A) A.setAttribute('mode', 'wait'); }
+  try { frasesPrecargar(); } catch (e) {}      // v442
   pintarTitulo(); portadaPersonal(); if ($('sTitulo').classList.contains('on') && !deChoque) musicaPortada();
   $('tComenzar').disabled = false;
   if (!(S && S.baraja && S.pendiente)) quitarCarga();

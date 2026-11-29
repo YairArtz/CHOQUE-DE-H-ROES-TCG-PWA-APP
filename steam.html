@@ -255,10 +255,10 @@ try {
     setTimeout(() => { try { $('opAventura').focus({ preventScroll: true }); if (window.GP && GP.activo()) GP.enfocar($('opAventura')); } catch (e) {} }, 80);
   }
   async function titulo() {
-    fase = 'titulo'; $('ixLogos').classList.remove('on'); $('ixTitulo').classList.add('on'); sonar();
+    fase = 'titulo'; $('ixLogos').classList.remove('on'); $('ixTitulo').classList.add('on'); sonar(); usCargar();      // v441 · sonidos listos antes del primer botón
     await espera(900);
     alPulsar(async () => {
-      son('aceptar'); $('ixTitulo').classList.add('sale');
+      son('aceptar'); frase(); $('ixTitulo').classList.add('sale');      // v441 · clic de los menús + una frase al azar
       try { $('ixLogo').burst && $('ixLogo').burst(); } catch (e) {}
       await espera(650); $('ixTitulo').classList.remove('on'); menu(true);
     });
@@ -415,6 +415,28 @@ try {
   const US = { c: null, b: {}, t: 0 };
   function usCargar() { if (US.c) return; try { US.c = new AudioContext(); } catch (e) { return; }
     ['mover', 'aceptar', 'atras', 'abrir'].forEach(k => fetch('assets/nexotlan/sonidos/ui_' + k + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => US.c.decodeAudioData(b)).then(x => US.b[k] = x).catch(() => {})); }
+  // v441 · FRASES al pulsar en el título (las mismas de COMENZAR en el Modo Aventura): sonidos/comenzar_1.mp3 … comenzar_5.mp3
+  //        o [config] frases_comenzar / volumen_frases de assets/nexotlan/mapa.txt · si aún no existen, no suena nada
+  const FR = { L: null, vol: .9, usadas: [] };
+  fetch('assets/nexotlan/mapa.txt', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
+    const cfg = {}; String(t || '').split(/\r?\n/).forEach(l => { const m = l.match(/^\s*(frases_comenzar|volumen_frases)\s*=\s*(.*?)\s*$/i); if (m) cfg[m[1].toLowerCase()] = m[2]; });
+    const v = String(cfg.frases_comenzar || '').trim(); FR.vol = Math.max(0, Math.min(1, +cfg.volumen_frases || .9));
+    FR.L = /^(no|0|false)$/i.test(v) ? [] : (v ? v.split('|').map(x => x.trim()).filter(Boolean) : [1, 2, 3, 4, 5].map(i => 'comenzar_' + i + '.mp3'))
+      .map(f => f.includes('/') ? f.replace(/^\.?\//, '') : 'assets/nexotlan/sonidos/' + f);
+    frasesPrecargar();
+  }).catch(() => frasesPrecargar());
+  // v442 · precargadas: suenan al instante y solo se eligen las que sí existen
+  function frasesPrecargar() {
+    if (FR.listas) return; FR.listas = [];
+    (FR.L || [1, 2, 3, 4, 5].map(i => 'assets/nexotlan/sonidos/comenzar_' + i + '.mp3')).forEach(u => { const a = new Audio(); a.preload = 'auto';
+      a.addEventListener('canplaythrough', () => { if (!FR.listas.some(x => x.u === u)) FR.listas.push({ u, a }); }, { once: true }); a.src = u; try { a.load(); } catch (e) {} });
+  }
+  function frase() {
+    if (localStorage.getItem('chh_nexotlan_mute') === '1') return; frasesPrecargar(); const L = FR.listas; if (!L.length) return;
+    let pend = L.filter(x => !FR.usadas.includes(x.u)); if (!pend.length) { FR.usadas = []; pend = L.slice(); }
+    const x = pend[Math.floor(Math.random() * pend.length)]; FR.usadas.push(x.u);
+    try { x.a.currentTime = 0; } catch (e) {} x.a.volume = FR.vol; const p = x.a.play(); if (p) p.catch(() => {});
+  }
   function son(k) { usCargar(); const now = performance.now(); if (k === 'mover' && now - US.t < 45) return; const c = US.c, b = US.b[k]; if (!c || !b) return;
     if (localStorage.getItem('chh_nexotlan_mute') === '1') return;
     try { if (c.state === 'suspended') c.resume(); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = k === 'mover' ? .96 + Math.random() * .08 : 1; g.gain.value = .6; s.connect(g).connect(c.destination); s.start(); US.t = now; } catch (e) {} }

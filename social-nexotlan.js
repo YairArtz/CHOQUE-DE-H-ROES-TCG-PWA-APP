@@ -60,7 +60,7 @@ async function nxSocialAbrir(pos=null){
  nxSocialCerrar(true);NX_SOCIAL_ACCESO=acceso;NX_R14_PARTIDA=S;NX_R14_SLOT=SLOT;if(!pos){NX_CIUD_METRICAS=[];NX_CIUD_TRANSICIONES=[];}NX_CIUD_PAUSA_T=-Infinity;try{window.nxPaso?.("__pre");nxSocialPrecargarVoces()}catch(e){};musica("assets/nexotlan/musica/atrio.mp3");nxSocialInicioCarga('inicio');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();
  const f=document.getElementById('nxSocialFrame'),m=document.getElementById('nxSocialMetrica');m.textContent='Cargando…';
  NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||'Nexotl').slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
- f.src=NX_R14_FALLBACK?'social/index.html?v=447r12':'social/index-r18a.html?v=463r18a';nxSocialCrearPausa();
+ f.src='social/index-r18b.html?v=464r18b';nxSocialCrearPausa();
 }
 let NX_CIUD_RETORNO=null,NX_CIUD_VOLVER_ORIGINAL=null,NX_CIUD_SERVICIO=null,NX_CIUD_SUSPENDIDO=false,NX_CIUD_CARGA=null;
 const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -70,18 +70,20 @@ function nxSocialVelo(){
 }
 function nxSocialInicioCarga(fase){
  nxSocialCancelarCarga();const v=nxSocialVelo();v.style.transition='none';v.style.display='block';v.style.opacity='1';v.style.pointerEvents='auto';void v.offsetWidth;
- const c={fase,inicio:performance.now(),terminando:false,timer:setTimeout(()=>nxSocialErrorCarga('La escena no terminó de preparar los recursos'),45000)};NX_CIUD_CARGA=c;return c;
+ const c={fase,inicio:performance.now(),terminando:false,etapa:'inicio',timer:null};NX_CIUD_CARGA=c;c.timer=setTimeout(()=>{if(NX_CIUD_CARGA===c)nxSocialErrorCarga('La escena no terminó de preparar: '+c.etapa+' (v464)')},fase==='inicio'?180000:fase==='retorno'?90000:45000);return c;
 }
+// R18b: source-checked diagnostic stages from the current authorized iframe.
+window.addEventListener('message',e=>{const c=NX_CIUD_CARGA;const f=document.getElementById('nxSocialFrame');const m=e.data?.m;if(!c||c.terminando||!NX_CIUD_SESSION||!f||e.source!==f.contentWindow||e.origin!==location.origin||e.data?.nxSocial!==1||e.data?.dir!=='frame'||m?.tipo!=='carga_fase'||m.fase!==c.fase)return;const fases=['modelos y voces','motor y PCK','vestuario','recursos de escena','vista inicial'];if(fases.includes(m.etapa)){c.etapa=m.etapa;const l=document.getElementById('nxSocialMetrica');if(l)l.textContent='Cargando · '+m.etapa;}});
 function nxSocialMostrarCarga(){try{mostrarCarga(500)}catch(e){console.warn('Ciudadela: carga oficial no disponible',e)}}
 function nxSocialCancelarCarga(){
  if(NX_CIUD_CARGA)clearTimeout(NX_CIUD_CARGA.timer);NX_CIUD_CARGA=null;const v=document.getElementById('nxCiudadVelo');if(v){v.style.display='none';v.style.pointerEvents='none';v.style.opacity='0'}
 }
-function nxSocialErrorCarga(msg){if(!NX_CIUD_CARGA)return;if(NX_CIUD_CARGA.fase==='inicio'&&!NX_R14_FALLBACK){NX_R14_FALLBACK=true;msg=String(msg)+' · Reintenta: se usará la escena estable.';}if(NX_CIUD_CARGA.fase==='arena'&&NX_CIUD_AR_PARTIDA){const a=NX_CIUD_AR_PARTIDA;a.ctx.abort(String(msg));if(NX_CIUD_AR_PARTIDA===a)nxSocialCancelarArena(msg);return;}NX_CIUD_TRANSICIONES.push({fase:NX_CIUD_CARGA.fase,ms_total:performance.now()-NX_CIUD_CARGA.inicio,error:String(msg)});nxSocialCerrar(true);try{quitarCarga(true)}catch(e){};abrirMenu();toast('⚠ Distrito Convergente: '+String(msg).slice(0,150))}
+function nxSocialErrorCarga(msg){if(!NX_CIUD_CARGA)return;if(NX_CIUD_CARGA.fase==='inicio')msg=String(msg)+' · Reintenta la v464.';if(NX_CIUD_CARGA.fase==='arena'&&NX_CIUD_AR_PARTIDA){const a=NX_CIUD_AR_PARTIDA;a.ctx.abort(String(msg));if(NX_CIUD_AR_PARTIDA===a)nxSocialCancelarArena(msg);return;}NX_CIUD_TRANSICIONES.push({fase:NX_CIUD_CARGA.fase,ms_total:performance.now()-NX_CIUD_CARGA.inicio,error:String(msg)});nxSocialCerrar(true);try{quitarCarga(true)}catch(e){};abrirMenu();toast('⚠ Distrito Convergente: '+String(msg).slice(0,150))}
 async function nxSocialTerminarCarga(revelar){
- const c=NX_CIUD_CARGA;if(!c||c.terminando)return;c.terminando=true;c.preparacion=performance.now()-c.inicio;
+ const c=NX_CIUD_CARGA;if(!c||c.terminando)return;c.terminando=true;clearTimeout(c.timer);c.preparacion=performance.now()-c.inicio;
  try{quitarCarga();await esperaCarga()}catch(e){};await nxSocialEspera(460);if(NX_CIUD_CARGA!==c)return;
  const v=nxSocialVelo();v.style.transition='opacity .32s ease';v.style.opacity='0';await nxSocialEspera(350);if(NX_CIUD_CARGA!==c)return;
- NX_CIUD_TRANSICIONES.push({fase:c.fase,ms_preparacion:c.preparacion,ms_total:performance.now()-c.inicio,fecha:new Date().toISOString()});nxSocialCancelarCarga();if(revelar){NX_CIUD_SESSION?.send({tipo:'visual_revelada'});nxSocialFocus();if(NX_R14_FALLBACK&&c.fase==='inicio')toast('Escena estable R12 · R14 no se pudo iniciar')}
+ NX_CIUD_TRANSICIONES.push({fase:c.fase,ms_preparacion:c.preparacion,ms_total:performance.now()-c.inicio,fecha:new Date().toISOString()});nxSocialCancelarCarga();if(revelar){NX_CIUD_SESSION?.send({tipo:'visual_revelada'});nxSocialFocus();}
 }
 function nxSocialRegreso(){
  if(!NX_CIUD_RETORNO||!NX_CIUD_SESSION)return;
@@ -114,7 +116,7 @@ async function nxSocialServicio(id,m={}){
 
 }
 function nxSocialDescargarMetricas(){
- const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v463-r18-npc-koatl',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v464-r18-arranque',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 addEventListener('pagehide',()=>nxSocialCerrar(true));
 

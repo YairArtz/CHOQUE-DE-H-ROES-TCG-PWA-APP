@@ -61,7 +61,7 @@
 //  v8:   shell cache-first + revalidación, JSON red-primero, fallbacks por tipo.
 // ================================================================
 try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servidores (config.js)
-const CACHE_NAME    = 'chh-tcg-v443';
+const CACHE_NAME    = 'chh-tcg-v444';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -112,6 +112,7 @@ const CACHE_WARM = [
 ];
 
 const CACHE_SIM = [
+  './social-ciudadela.js?v=444r9testers', './social-nexotlan.js?v=444r9testers', './social/index.html?v=444r9testers', './social/bridge.js?v=444r9', './social/loader.js?v=444r9testers', './social/ciudadela_visual.txt', './social/ciudadela_npc.txt', './social/ui/placa.png', './social/firebase-beta.json',
   './simulacion.html',
   './arcade.html', './nexotlan.html', './carga.js', './assets/tips.txt', './assets/nexotlan/mapa.txt', './assets/nexotlan/testers.txt', './assets/nexotlan/demo.txt', './assets/nexotlan/comerciante.txt',
   './assets/arcade/rivales.txt',
@@ -251,7 +252,7 @@ self.addEventListener('fetch', event => {
   }
 
   // v281 · Motor 3D de los tramos de Nexotlan (Godot): se guarda al bajarlo la primera vez y se revalida en segundo plano
-  if (/\/tramo\/[^/]+\.(wasm|pck|p\d)$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
+  if (/\/(?:tramo|social)\/[^/]+\.(wasm|pck|p\d)$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
   // v332 · modelos 3D (personajes, casas): la copia guardada al instante; con red se revisa en segundo plano
   if (/\/assets\/.+\.glb$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
 

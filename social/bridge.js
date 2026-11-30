@@ -8,10 +8,7 @@
   function send(m){if(m.tipo==='pausa'){parent.postMessage({nxSocial:1,dir:'frame',m},origin);return}if(m.tipo==='listo'&&!visualEnviada){visualEnviada=true;cargarVisual();cargarNPC()}parent.postMessage({nxSocial:1,dir:'frame',m},origin)}
   window.NXSocialBridge={send(s){try{send(JSON.parse(s))}catch(e){console.error(e)}},drain(){return JSON.stringify(queue.splice(0))}};
   addEventListener('message',e=>{if(e.source===parent&&e.origin===origin&&e.data?.nxSocial===1&&e.data.dir==='parent')receive(e.data.m)});
-  let dir=[0,0],run=false,active=null;const ctrl=()=>{const mag=run?1:.55;receive({tipo:'control',x:dir[0]*mag,z:dir[1]*mag,run})};
-  document.querySelectorAll('[data-dir]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();active=e.pointerId;b.setPointerCapture(e.pointerId);dir=b.dataset.dir.split(',').map(Number);ctrl()});for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(active===e.pointerId){active=null;dir=[0,0];ctrl()}})});
-  const stop=()=>{dir=[0,0];run=false;active=null;document.getElementById('run').textContent='CORRER';ctrl()};addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-  document.getElementById('run').onclick=()=>{run=!run;document.getElementById('run').textContent=run?'CAMINAR':'CORRER';ctrl();canvas.focus()};
+  // Godot reutiliza el stick flotante de tramo.gd, sin botones HTML ni doble entrada.
+  const stop=()=>receive({tipo:'tactil_cancelar'});addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   window.NXSocialFocus=()=>canvas.focus();
-  if(!matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch-off');
 })();

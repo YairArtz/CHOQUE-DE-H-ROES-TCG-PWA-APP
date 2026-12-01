@@ -2,7 +2,7 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='475a';
+const NX_ACT_V='476a';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
  {id:'ojo',txt:'Termina una ronda de Ojo de Nexotl en la Academia',premio:5},
@@ -26,7 +26,8 @@ function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZ
 function nxActEstado(){const r=S?.distrito_act;return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}
 function nxActHoy(e=nxActEstado()){const hoy=nxActFecha();return e.dia===hoy?(e.hechas||{}):{};}
 function nxActAutorizado(){return !!(NX_CIUD_SESSION&&S&&S===NX_R14_PARTIDA&&SLOT===NX_R14_SLOT&&!DEMO&&!EDITOR&&nxSocialHabilitado()&&NX_SOCIAL_ACCESO?.auth?.currentUser?.uid===nxSocialId());}
-function nxActCargarScript(url){return new Promise((resolve,reject)=>{const e=document.createElement('script');let t;const fin=err=>{clearTimeout(t);e.onload=e.onerror=null;if(err){e.remove();reject(err)}else resolve()};e.onload=()=>fin();e.onerror=()=>fin(Error('No se pudo cargar '+url));e.src=url;t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(e)});}
+function nxActCargarScript1(url){return new Promise((resolve,reject)=>{const e=document.createElement('script');let t;const fin=err=>{clearTimeout(t);e.onload=e.onerror=null;if(err){e.remove();reject(err)}else resolve()};e.onload=()=>fin();e.onerror=()=>fin(Error('No se pudo cargar '+url));e.src=url;t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(e)});}
+async function nxActCargarScript(url){try{await nxActCargarScript1(url)}catch(e){await nxSocialEspera(400);await nxActCargarScript1(url+(url.includes('?')?'&':'?')+'r='+Date.now())}}
 function nxActCargarCss(){if(document.getElementById('nxActEstilo'))return Promise.resolve();return new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.id='nxActEstilo';l.href='social/compartido/marco-r22.css?v='+NX_ACT_V;const t=setTimeout(()=>reject(Error('Estilos no disponibles')),9000);l.onload=()=>{clearTimeout(t);resolve()};l.onerror=()=>{clearTimeout(t);l.remove();reject(Error('Estilos no disponibles'))};document.head.appendChild(l)});}
 function nxActTituloNombre(){return String(nxActEstado().titulo_nombre||'').slice(0,32);}
 function nxActHud(){try{const h=$('hMon');if(h)h.innerHTML='<i class="mn"></i> '+(S.monedas||0);nxSocialHud()}catch(e){}}
@@ -96,14 +97,14 @@ function nxActCartas(n){
 
 function nxActCerrar(){if(NX_ACT_ACTIVA){try{NX_ACT_ACTIVA.cerrar()}catch(_){}NX_ACT_ACTIVA=null;}NX_ACT_CARGA=null;}
 async function nxActAbrir(id,m){
- const cfg=NX_ACT_SERVICIOS[id];if(!cfg||NX_ACT_CARGA||NX_ACT_ACTIVA||NX_ACT_IMPORTANDO||!nxActAutorizado())return;
- const p=m?.pos;if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.abs(p[1]-cfg.pos[1])>.9||Math.hypot(p[0]-cfg.pos[0],p[2]-cfg.pos[2])>3.6)return;
+ const cfg=NX_ACT_SERVICIOS[id];if(!cfg||NX_ACT_CARGA||NX_ACT_ACTIVA||NX_ACT_IMPORTANDO)return;if(!nxActAutorizado()){toast('🔒 Actividad: la sesión del Distrito no está autorizada. Sal y vuelve a entrar.');return}
+ const p=m?.pos;if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.abs(p[1]-cfg.pos[1])>1.2||Math.hypot(p[0]-cfg.pos[0],p[2]-cfg.pos[2])>4.5){console.warn('Actividad: posición fuera de rango',id,p);toast('Acércate un poco más al mostrador.');return}
  const session=NX_CIUD_SESSION,partida=S;NX_CIUD_RETORNO=p.slice();NX_CIUD_SERVICIO=id;NX_CIUD_SUSPENDIDO=false;
  const c=nxSocialInicioCarga('servicio');NX_ACT_CARGA=c;nxSocialMostrarCarga();session.send({tipo:'servicio_suspend'});
  try{
   const limite=Date.now()+2500;while(!NX_CIUD_SUSPENDIDO&&Date.now()<limite&&NX_CIUD_CARGA===c)await nxSocialEspera(25);
   if(NX_CIUD_CARGA!==c)return;if(!NX_CIUD_SUSPENDIDO)throw Error('La escena no confirmó la pausa');
-  await nxActCargarCss();
+  try{await nxActCargarCss()}catch(e){console.warn('Actividad: estilos',e)}      // sin estilos la actividad sigue funcionando
   if(!window.NXMarco)await nxActCargarScript('social/compartido/marco-r22.js?v='+NX_ACT_V);
   if(window[cfg.global]?.UI!==NX_ACT_V)await nxActCargarScript(cfg.js+'?v='+NX_ACT_V);
   if(NX_CIUD_CARGA!==c||NX_CIUD_SESSION!==session)return;if(S!==partida||!nxActAutorizado())throw Error('Sesión cambiada');
@@ -115,7 +116,7 @@ async function nxActAbrir(id,m){
    finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0});},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});
   NX_ACT_CARGA=null;await nxSocialTerminarCarga(false);
- }catch(e){console.warn('Actividad del Distrito',e);NX_ACT_CARGA=null;if(NX_CIUD_SESSION===session&&NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO){nxSocialRegreso();toast('Actividad no disponible. Intenta nuevamente.');}}
+ }catch(e){console.warn('Actividad del Distrito',e);NX_ACT_CARGA=null;if(NX_CIUD_SESSION===session&&NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO){nxSocialRegreso();toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
 }
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.

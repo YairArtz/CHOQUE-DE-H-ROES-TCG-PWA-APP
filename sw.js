@@ -1,6 +1,6 @@
-// NEXOTLÁN v464 · base SW v447 conservada; comentarios de cabecera normalizados.
+// NEXOTLÁN v465 · base SW v447 conservada; comentarios de cabecera normalizados.
 try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servidores (config.js)
-const CACHE_NAME    = 'chh-tcg-v464';
+const CACHE_NAME    = 'chh-tcg-v465';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -41,7 +41,7 @@ const CACHE_WARM = [
 './online.html', './online.js', './nube.js'
 ];
 const CACHE_SIM = [
-'./social-ciudadela.js?v=447r12', './social-nexotlan.js?v=464r18b', './social/index-r18b.html?v=464r18b', './social/loader-r18b.js?v=464r18b', './social/index.html?v=447r12', './social/bridge.js?v=445r10', './social/loader.js?v=447r12', './social/ciudadela_visual.txt', './social/ciudadela_npc.txt', './social/ui/placa.png', './social/firebase-beta.json',
+'./social-ciudadela.js?v=447r12', './social-nexotlan.js?v=465r19a', './social/index-r19a.html?v=465r19a', './social/loader-r19a.js?v=465r19a', './social/academia/servicio-r19.js?v=465r19a', './social/academia/academia-r19.js?v=465r19a', './social/academia/academia-r19.css?v=465r19a', './social/academia/preguntas-r19.json?v=465r19a', './social/index.html?v=447r12', './social/bridge.js?v=445r10', './social/loader.js?v=447r12', './social/ciudadela_visual.txt', './social/ciudadela_npc.txt', './social/ui/placa.png', './social/firebase-beta.json',
 './simulacion.html',
 './arcade.html', './nexotlan.html', './carga.js', './assets/tips.txt', './assets/nexotlan/mapa.txt', './assets/nexotlan/testers.txt', './assets/nexotlan/demo.txt', './assets/nexotlan/comerciante.txt',
 './assets/arcade/rivales.txt',
@@ -83,7 +83,7 @@ try {
 const core=await caches.open(CACHE_NAME);
 for (const u of NX_DISTRICT_CORE) {
  const key=new URL(u,self.location).href,r=await core.match(key);
- if (!r||!r.ok||!(await r.clone().text()).includes('464r18b')) {
+ if (!r||!r.ok||!(await r.clone().text()).includes('465r19a')) {
   await core.delete(key);throw Error('Actualización incompleta del Distrito: '+u);
  }
 }
@@ -160,6 +160,9 @@ const path = url.pathname;
 if (/\/sw\.js$/.test(path)) return;
 if (/\/social-nexotlan\.js$/i.test(path)) {
  event.respondWith(nxDistrictExact(event,new URL(NX_DISTRICT_CORE[0],self.location).href));return;
+}
+if (/\/social\/academia\/(?:servicio-r19\.js|academia-r19\.(?:js|css)|preguntas-r19\.json)$/i.test(path)) {
+ event.respondWith(nxDistrictExact(event,req.url));return;
 }
 if (/\/social\/(?:index-r[0-9]+[a-z0-9]*\.(?:html|pck)|loader-r[0-9]+[a-z0-9]*\.js)$/i.test(path)) {
  event.respondWith(nxDistrictExact(event,req.url));return;
@@ -560,8 +563,8 @@ return new Response(buf.slice(start, end + 1), { status: 206, headers: {
 }});
 }
 
-// v464: versioned district files are immutable and never served from another version.
-const NX_DISTRICT_CORE=['./social-nexotlan.js?v=464r18b','./social/index-r18b.html?v=464r18b','./social/loader-r18b.js?v=464r18b'];
+// v465: versioned district files are immutable and never served from another version.
+const NX_DISTRICT_CORE=['./social-nexotlan.js?v=465r19a','./social/index-r19a.html?v=465r19a','./social/loader-r19a.js?v=465r19a', './social/academia/servicio-r19.js?v=465r19a', './social/academia/academia-r19.js?v=465r19a', './social/academia/academia-r19.css?v=465r19a', './social/academia/preguntas-r19.json?v=465r19a'];
 function nxDistrictPath(path){return /\/social-nexotlan\.js$/i.test(path)||/\/social\//i.test(path)||/\/assets\/nexotlan\/(?:personajes|sonidos)\/heroes_distrito\//i.test(path)}
 async function nxDistrictExact(event,key){
  const core=await caches.open(CACHE_NAME),dyn=await caches.open(CACHE_DYNAMIC);
@@ -570,7 +573,7 @@ async function nxDistrictExact(event,key){
  try{
   const r=await fetch(key,{cache:'no-cache',credentials:'same-origin'});
   if(r.ok&&r.status===200){
-   if(NX_DISTRICT_CORE.some(u=>new URL(u,self.location).href===key)&&!(await r.clone().text()).includes('464r18b'))return new Response('Publicación del Distrito aún incompleta',{status:503});
+   if(NX_DISTRICT_CORE.some(u=>new URL(u,self.location).href===key)&&!(await r.clone().text()).includes('465r19a'))return new Response('Publicación del Distrito aún incompleta',{status:503});
    try{event.waitUntil(dyn.put(key,r.clone()).catch(()=>{}))}catch(e){}
   }
   return r;

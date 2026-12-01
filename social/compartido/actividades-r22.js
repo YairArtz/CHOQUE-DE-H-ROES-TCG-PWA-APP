@@ -2,13 +2,14 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='483a';
+const NX_ACT_V='488a';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
  {id:'ojo',txt:'Termina una ronda de Ojo Certero en la Academia',premio:5},
  {id:'memoria',txt:'Completa una partida de Memoria en la Taberna',premio:5},
  {id:'reliquia',txt:'Restaura una reliquia en el Taller',premio:5},
  {id:'expediente',txt:'Cierra una investigación en el Archivo de los Ancestros',premio:5},
+ {id:'temple',txt:'Templa una pieza en la Forja Dimensional',premio:5},
  {id:'choque',txt:'Participa en un Choque amistoso en la Arena',premio:10}];
 const NX_ACT_TITULOS=[
  {id:'estudiante',nombre:'Estudiante del Nexo',req:'Completa 3 pruebas de la Academia',k:'pruebas',meta:3},
@@ -17,12 +18,16 @@ const NX_ACT_TITULOS=[
  {id:'memoria',nombre:'Maestro de la Memoria',req:'Completa 10 partidas de Memoria',k:'memoria',meta:10},
  {id:'restaurador',nombre:'Restaurador de Reliquias',req:'Restaura 10 reliquias',k:'reliquias',meta:10},
  {id:'investigador',nombre:'Investigador Multiversal',req:'Resuelve 20 expedientes en el Archivo',k:'expedientes',meta:20},
+ {id:'herrero',nombre:'Maestro Herrero',req:'Templa 10 piezas en la Forja',k:'temples',meta:10},
+ {id:'fundidor',nombre:'Alquimista de la Fundición',req:'Funde 10 cartas en la Forja',k:'fundiciones',meta:10},
  {id:'campeon',nombre:'Campeón Convergente',req:'Participa en 10 Choques amistosos',k:'choques',meta:10},
  {id:'constante',nombre:'Constancia Heroica',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
 const NX_ACT_SERVICIOS={
  taberna:{js:'social/taberna/memoria-r22.js',global:'NXMemoria',pos:[21,5.4,-13.1],evento:'memoria',premioId:'memoria'},
  atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'},
- archivo_verde:{js:'social/archivo/expediente-r23.js',global:'NXExpediente',pos:[-110,21.6,-114.6],evento:'expediente',premioId:'expediente'}};      // v483
+ archivo_verde:{js:'social/archivo/expediente-r23.js',global:'NXExpediente',pos:[-110,21.6,-114.6],evento:'expediente',premioId:'expediente'},      // v483
+ posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
+ forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'}};      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 let NX_ACT_ACTIVA=null,NX_ACT_CARGA=null,NX_ACT_IMPORTANDO=false;
 
 function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((r,x)=>(r[x.type]=x.value,r),{});return `${p.year}-${p.month}-${p.day}`;}
@@ -54,7 +59,7 @@ function nxActGuardar(mut){
 // Registra una actividad terminada: contadores de títulos, encargo del día y premio diario de la actividad (si aplica).
 // datos: {perfecta, aciertos, premio, premioId}. Devuelve {ok, txt, monedas}.
 function nxActRegistrar(evento,datos={}){
- const hoy=nxActFecha();let msgMision='',premioAct=0,nuevos=[],completo=false;
+ const hoy=nxActFecha();let msgMision='',premioAct=0,nuevos=[],completo=false,bonoDesc=0;
  const r=nxActGuardar(e=>{
   e.cont=e.cont&&typeof e.cont==='object'?e.cont:{};e.premios=e.premios&&typeof e.premios==='object'?e.premios:{};
   if(e.dia!==hoy){e.dia=hoy;e.hechas={};e.completo=false;}
@@ -66,19 +71,21 @@ function nxActRegistrar(evento,datos={}){
   else if(evento==='memoria')inc('memoria');
   else if(evento==='reliquia')inc('reliquias');
   else if(evento==='expediente')inc('expedientes',Math.max(0,Math.min(5,Number(datos.aciertos)||0)));
+  else if(evento==='temple')inc('temples');
   else if(evento==='choque')inc('choques');
   let monedas=0;
   const m=NX_ACT_MISIONES.find(x=>x.id===evento);
   if(m&&!e.hechas[evento]){e.hechas[evento]=1;monedas+=m.premio;msgMision=`Encargo cumplido: +${m.premio}`;}
   if(!e.completo&&NX_ACT_MISIONES.every(x=>e.hechas[x.id])){e.completo=true;inc('dias_completos');completo=true;}
   const pid=datos.premioId;
-  if(pid&&Number.isInteger(datos.premio)&&datos.premio>0&&datos.premio<=15&&e.premios[pid]!==hoy){e.premios[pid]=hoy;premioAct=datos.premio;monedas+=premioAct;}
+  if(pid&&Number.isInteger(datos.premio)&&datos.premio>0&&datos.premio<=15&&e.premios[pid]!==hoy){e.premios[pid]=hoy;premioAct=datos.premio;monedas+=premioAct;
+   if(e.descanso===hoy&&e.descanso_usado!==hoy){bonoDesc=Math.ceil(premioAct*.5);monedas+=bonoDesc;e.descanso_usado=hoy;}}      // v487 · bien descansado: +50 %
   nuevos=NX_ACT_TITULOS.filter(t=>(Number(e.cont[t.k])||0)>=t.meta&&!antes.includes(t.id));
   if(nuevos.length&&!e.titulo){e.titulo=nuevos[0].id;e.titulo_nombre=nuevos[0].nombre;}
   return monedas;
  });
  if(!r.ok)return {ok:false,txt:r.txt,monedas:0};
- const partes=[];if(premioAct)partes.push(`+${premioAct} monedas por la partida`);if(msgMision)partes.push(msgMision);
+ const partes=[];if(premioAct)partes.push(`+${premioAct} monedas por la partida`);if(bonoDesc)partes.push(`+${bonoDesc} por haber descansado`);if(msgMision)partes.push(msgMision);
  if(!partes.length)partes.push(datos.premioId?'Práctica completada · sin recompensa adicional hoy.':'Progreso guardado.');
  try{if(msgMision)toast('📜 '+msgMision+' monedas');nuevos.forEach(t=>toast('🏅 Nuevo título: '+t.nombre));if(completo)toast('✦ ¡Completaste todos los encargos de hoy!')}catch(_){}
  return {ok:true,txt:partes.join(' · '),monedas:r.extra};
@@ -139,7 +146,7 @@ async function nxActAbrir(id,m){
    estado:()=>nxActPremioDisponible(cfg.premioId),
    cartas:n=>fuente(n),muestra:k=>muestras[k]||'',trato:()=>{try{return esHeroina()?'Heroína':'Héroe'}catch(_){return 'Héroe'}},
    sonido:nxActSonido,
-   datos:nxActDatos,
+   datos:nxActDatos,semanal:nxActSemanal,mudo:()=>{try{return !!MUTE}catch(_){return false}},fundibles:nxActFundibles,fundir:nxActFundir,cobrarSemanal:nxActCobrarSemanal,trofeos:nxActTrofeos,
    finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0,aciertos:Number(d?.aciertos)||0});},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});
   NX_ACT_CARGA=null;await nxSocialTerminarCarga(false);
@@ -170,3 +177,77 @@ function nxActPintarProgreso(host){
 #mPausa .nx-act-t.ok{color:#eef2ff;border-color:rgba(245,166,35,.6);cursor:pointer}#mPausa .nx-act-t.ok b{color:#ffd166}
 #mPausa .nx-act-t.on{background:linear-gradient(110deg,rgba(245,166,35,.25),rgba(8,17,42,.7));border-color:#ffd166;box-shadow:inset 3px 0 0 #ffd166}`;document.head.appendChild(s);})();
 window.nxActSonido=nxActSonido;window.nxActRegistrar=nxActRegistrar;window.nxActAbrir=nxActAbrir;window.nxActCerrar=nxActCerrar;window.nxActPintarProgreso=nxActPintarProgreso;window.nxActCartas=nxActCartas;window.nxActPremioDisponible=nxActPremioDisponible;
+
+// ── v487 · POSADA DE LOS VIAJEROS ────────────────────────────────────────────────────────────────────────────
+// Tablón semanal: 3 retos de la semana (lunes a domingo, hora del centro de México) que se miden con los mismos
+// contadores de los encargos y títulos. El avance cuenta desde que inicia la semana (o desde que lo ves por primera vez).
+const NX_ACT_SEMANALES=[
+ {id:'s_choques',txt:'Participa en 5 Choques amistosos en la Arena',k:'choques',meta:5,premio:30},
+ {id:'s_memoria',txt:'Completa 5 partidas de Memoria en la Taberna',k:'memoria',meta:5,premio:20},
+ {id:'s_reliquias',txt:'Restaura 4 reliquias en el Taller',k:'reliquias',meta:4,premio:20},
+ {id:'s_expedientes',txt:'Resuelve 12 expedientes en el Archivo',k:'expedientes',meta:12,premio:25},
+ {id:'s_pruebas',txt:'Completa 4 pruebas de la Academia',k:'pruebas',meta:4,premio:20},
+ {id:'s_ojo',txt:'Identifica 20 cartas en Ojo Certero',k:'ojo_aciertos',meta:20,premio:20},
+ {id:'s_dias',txt:'Completa todos los encargos del día 2 veces',k:'dias_completos',meta:2,premio:30}];
+function nxActSemana(){const [y,m,d]=nxActFecha().split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d));const dw=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dw+3);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,4));const w=1+Math.round(((t-y0)/864e5-3+((y0.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-S'+String(w).padStart(2,'0');}
+function nxActRetosDe(sem){let h=2166136261;for(const ch of sem){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const a=NX_ACT_SEMANALES.slice();for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>13),1103515245)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3);}
+function nxActSemanal(){
+ const sem=nxActSemana(),e=nxActEstado();let w=e.sem;
+ if(!w||w.id!==sem){const base={};NX_ACT_SEMANALES.forEach(r=>base[r.k]=Number((e.cont||{})[r.k])||0);nxActGuardar(x=>{x.sem={id:sem,base,cobrado:{}};return 0});w=nxActEstado().sem||{id:sem,base,cobrado:{}};}
+ const cont=nxActEstado().cont||{};
+ return {semana:sem,retos:nxActRetosDe(sem).map(r=>{const v=Math.max(0,(Number(cont[r.k])||0)-(Number((w.base||{})[r.k])||0));return {...r,valor:Math.min(r.meta,v),listo:v>=r.meta,cobrado:!!(w.cobrado||{})[r.id]};})};
+}
+function nxActCobrarSemanal(id){
+ const sem=nxActSemana(),info=nxActSemanal(),r=info.retos.find(x=>x.id===id);
+ if(!r||!r.listo||r.cobrado)return {ok:false,txt:'Este reto aún no está completo.'};
+ const g=nxActGuardar(e=>{if(!e.sem||e.sem.id!==sem)return 0;e.sem.cobrado=e.sem.cobrado||{};if(e.sem.cobrado[id])return 0;e.sem.cobrado[id]=1;return r.premio;});
+ if(!g.ok)return g;try{toast('📜 Reto semanal cumplido: +'+r.premio+' monedas')}catch(_){}
+ return {ok:true,txt:'+'+r.premio+' monedas',monedas:r.premio};
+}
+// Sala de trofeos: títulos, cartas BOSS y récords de la partida (las cartas BOSS que aún no tienes no se revelan).
+function nxActTrofeos(){
+ const e=nxActEstado(),cont=e.cont||{};let boss=[];
+ try{boss=(typeof fisicasDef==='function'?fisicasDef():[]).map(f=>{const tiene=!!(S.fisicas&&S.fisicas[f.id]);return {tiene,nombre:tiene?nomC(f.id):'???',img:tiene?cartaImg(f.id,true):'',de:tiene?String(f.quien||''):'Derrota a un guardián para descubrirla'};});}catch(_){}
+ return {titulos:NX_ACT_TITULOS.map(t=>({nombre:t.nombre,req:t.req,ok:(Number(cont[t.k])||0)>=t.meta,v:Math.min(t.meta,Number(cont[t.k])||0),meta:t.meta,uso:e.titulo===t.id})),boss,
+  records:[['Victorias',Number(S.victorias)||0],['Choques perdidos',Number(S.perdidas)||0],['Días de viaje',(Number(S.dia)||0)+1],['Expedientes resueltos',Number(cont.expedientes)||0],['Reliquias restauradas',Number(cont.reliquias)||0],['Partidas de Memoria',Number(cont.memoria)||0]]};
+}
+// Descansar en una cama de la Posada: pasa un día (como el botón Descansar de la aventura) y, una vez al día real,
+// deja "bien descansado": la próxima recompensa diaria de un minijuego da +50 %.
+function nxActDescansar(){
+ const hoy=nxActFecha();let bono=false;
+ const g=nxActGuardar(e=>{S.dia=(Number(S.dia)||0)+1;if(e.descanso!==hoy){e.descanso=hoy;bono=e.descanso_usado!==hoy;}return 0;});
+ return {ok:g.ok,txt:g.txt,dia:(Number(S.dia)||0)+1,nombre:(()=>{try{return diaNombre(S.dia)}catch(_){return ''}})(),bono};
+}
+
+// ── v488 · FORJA DIMENSIONAL · Fundición de cartas ───────────────────────────────────────────────────────────
+// Tres copias SOBRANTES de la misma rareza (fuera de tu baraja y sin tocar la última copia) se funden en 1 carta
+// al azar de la rareza siguiente: Común → Rara, Rara → Joya. Nunca entran ni salen secretas, BOSS, Ateotl,
+// cartas interactivas ni almas básicas. Se prefieren cartas que todavía no tienes completas.
+function nxActFundible(id){const c=CARD[id];return !!c&&premiable(id)&&!esSecreta(id)&&!almaRegular(id)&&!(typeof esInteractiva==='function'&&esInteractiva(id))&&!/ateotl/i.test(String(c.nombre||''));}
+function nxActSobrantes(id){const n=Number((S.col||{})[id])||0;return Math.max(0,Math.min(n-enMazo(S.mazo||{},id),n-1));}
+function nxActFundibles(){
+ const out=[];try{asegurarColeccion();for(const id of Object.keys(S.col||{})){const libres=nxActSobrantes(id);if(libres<=0||!nxActFundible(id))continue;const rz=RAREZA(id);if(rz<1||rz>2)continue;out.push({id,nombre:nomC(id),img:cartaImg(id,true),rz,libres});}}catch(e){console.warn('Fundición',e)}
+ return out.sort((a,b)=>a.rz-b.rz||b.libres-a.libres||a.nombre.localeCompare(b.nombre));
+}
+function nxActFundir(ids){
+ if(!nxActAutorizado())return {ok:false,txt:'Sesión terminada.'};
+ if(!Array.isArray(ids)||ids.length!==3)return {ok:false,txt:'Elige tres cartas.'};
+ try{asegurarColeccion()}catch(_){}
+ const usa={};ids.forEach(id=>usa[id]=(usa[id]||0)+1);
+ for(const id of Object.keys(usa))if(!nxActFundible(id)||nxActSobrantes(id)<usa[id])return {ok:false,txt:'Ya no tienes copias sobrantes de '+nomC(id)+'.'};
+ const rz=RAREZA(ids[0]);if(rz<1||rz>2||ids.some(id=>RAREZA(id)!==rz))return {ok:false,txt:'Las tres cartas deben ser de la misma rareza.'};
+ let bolsa=Object.keys(CARD).filter(id=>nxActFundible(id)&&RAREZA(id)===rz+1&&cartaImg(id,true));
+ if(!bolsa.length)return {ok:false,txt:'La fragua no encontró cartas de esa rareza.'};
+ const utiles=bolsa.filter(id=>tieneNombre(id)<topeDe(id));if(utiles.length)bolsa=utiles;
+ let res=bolsa[Math.floor(Math.random()*bolsa.length)];
+ if(esJoya(res)&&Math.random()>NEXO_PROB){const otras=bolsa.filter(x=>!esJoya(x));if(otras.length)res=otras[Math.floor(Math.random()*otras.length)];}
+ const col0={...S.col},nue0={...(S.nuevas||{})};
+ Object.keys(usa).forEach(id=>{S.col[id]-=usa[id];if(S.col[id]<=0){delete S.col[id];if(S.nuevas)delete S.nuevas[id];}});
+ if((S.col[res]||0)<MAX_COFRE)S.col[res]=(S.col[res]||0)+1;S.nuevas=S.nuevas||{};S.nuevas[res]=1;
+ let nuevo=null;
+ const g=nxActGuardar(e=>{e.cont=e.cont&&typeof e.cont==='object'?e.cont:{};const antes=NX_ACT_TITULOS.filter(t=>(Number(e.cont[t.k])||0)>=t.meta).map(t=>t.id);e.cont.fundiciones=(Number(e.cont.fundiciones)||0)+1;
+  const t=NX_ACT_TITULOS.find(t=>t.k==='fundiciones'&&e.cont.fundiciones>=t.meta&&!antes.includes(t.id));if(t){nuevo=t;if(!e.titulo){e.titulo=t.id;e.titulo_nombre=t.nombre;}}return 0;});
+ if(!g.ok){S.col=col0;S.nuevas=nue0;return {ok:false,txt:g.txt};}
+ try{pintarNuevas()}catch(_){}try{if(nuevo)toast('🏅 Nuevo título: '+nuevo.nombre)}catch(_){}
+ return {ok:true,id:res,nombre:nomC(res),img:cartaImg(res,true),rz:rz+1,extra:tieneNombre(res)>topeDe(res)};
+}

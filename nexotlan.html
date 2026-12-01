@@ -5531,10 +5531,16 @@ function itemsContenido() {
   PTS.forEach(p => {
     img(p.imagen, 'personajes'); img(p.fase2_imagen, 'personajes'); img(p.paisaje, 'paisajes'); img(p.fase2_paisaje, 'paisajes');
     ['musica', 'musica_dialogo', 'fase2_musica', 'fase2_musica_dialogo', 'fase2_sonido', 'final_audio'].forEach(k => aud(p[k])); fondos(p);
+    Object.keys(p).forEach(k => { if (/^(fase2_)?voz_/.test(k) && !/^no$/i.test(String(p[k]).trim())) aud(p[k]); });      // v481 · voces de los diálogos
     if (p.carta) add([cartaImg(p.carta, true)], 'img');
   });
   (DATA.barajas || []).filter(b => b.aventura).forEach(b => add(b.imagen ? [galPath(b.imagen)] : ['jpg', 'png', 'webp'].map(e => DIR + 'barajas/' + b.id + '.' + e), 'img'));
   (COM.sobres || []).forEach(sb => sb.imagen && add(/\//.test(sb.imagen) ? [sb.imagen] : [DIR + 'sobres/' + sb.imagen, DIR + sb.imagen], 'img'));
+  // v481 · lo que antes se bajaba hasta usarse: pasos, carta interactiva, voces de las Ánimas y arte de la elección de personaje
+  if (!/^(no|0|false)$/i.test(String(CFG.sonido_pasos || '').trim())) ['piedra', 'madera'].forEach(t => { for (let i = 1; i <= 4; i++) aud(DIR + 'sonidos/paso_' + t + '_' + i + '.mp3'); });
+  aud(DIR + 'sonidos/activar_carta.mp3');
+  String(CFG.tramo_rival_voz || '').split('|').map(x => x.trim()).filter(Boolean).forEach(f => aud(f.includes('/') ? f : DIR + 'sonidos/' + f));
+  ['heroe', 'heroina'].forEach(g => { const b = DIR + 'personajes/eleccion/' + g; add(['.png', '.webp', '.jpg'].map(e => b + e).concat([b + '_modelo.png']), 'img'); });
   return it;
 }
 // v332 · Rutas 3D: su .txt, las texturas que piden, modelos (casas, Nextor, Koatl, Sitho, jugador, Ánima) y la ropa de la Modista
@@ -5561,10 +5567,33 @@ async function items3D() {
   [String((MOD.modelo && MOD.modelo.mascaras) || (MOD.cfg && MOD.cfg.mascaras) || 'personajes/ropa/v3/').replace(/^assets\/nexotlan\//, ''), masH].forEach(mas =>      // v430 · también las de la heroína
     ['jugador_zonas_1.png', 'jugador_zonas_2.png', 'jugador_estampa_1.png', 'jugador_estampa_2.png', 'jugador_capa_uv.png', 'jugador_capucha_uv.png'].forEach(f => add(DIR + mas + f)));
   (MOD.items || []).forEach(x => { if (x.imagen) add(/\//.test(x.imagen) ? x.imagen : DIR + 'personajes/ropa/estampados/' + x.imagen); });
+  // v481 · escena animada de la portada (escena.txt y sus capas)
+  try {
+    const v = String(CFG.portada_escena || '').trim();
+    if (!/^(no|0|false)$/i.test(v)) {
+      const url = v && !/^(si|sí)$/i.test(v) ? (v.includes('/') ? v.replace(/^\.?\//, '') : DIR + 'titulo/' + v) : DIR + 'titulo/escena.txt';
+      const r = await conTope(fetch(url, { cache: 'no-cache' }), 8000);
+      if (r && r.ok) { add(url); const base = url.replace(/[^/]*$/, '') + 'escena/'; (await r.text()).split(/\r?\n/).forEach(l => { const m = l.match(/^\s*imagen\s*=\s*(\S.*?)\s*$/); if (m) add(m[1].includes('/') ? m[1] : base + m[1]); }); }
+    }
+  } catch (e) {}
   return it;
 }
 async function enCache(u) { try { return await caches.match(u, { ignoreSearch: true }); } catch (e) { return null; } }
 const firma = r => r ? (r.headers.get('etag') || '') + '|' + (r.headers.get('last-modified') || '') + '|' + (r.headers.get('content-length') || '') : '';
+// v481 · ¿CAMBIÓ UN ARCHIVO? GitHub Pages pone en TODOS los archivos un ETag y una fecha nuevos cada vez que se
+// publica el repositorio (el ETag es "fecha-tamaño"), así que compararlos hacía que se volviera a bajar todo tras
+// cada actualización aunque nada hubiera cambiado. Ahora se compara el TAMAÑO real del archivo, y los .txt/.json
+// (pequeños) se comparan por contenido. Además cada petición tiene tiempo límite: una conexión colgada ya no deja
+// la descarga detenida en "117/118" para siempre.
+function conLimite(u, op, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, Object.assign({}, op, { signal: c.signal })).finally(() => clearTimeout(t)); }
+const esTexto = u => /\.(txt|json)$/i.test(u.split('?')[0]);
+function tamDe(r, cuerpo) {      // tamaño sin comprimir: Content-Length (si no viene comprimido) o el que trae el ETag "fecha-tamaño"
+  if (!r) return -1;
+  const enc = (r.headers.get('content-encoding') || '').toLowerCase(), cl = +(r.headers.get('content-length') || 0);
+  if (cl && (!enc || enc === 'identity')) return cl;
+  const m = String(r.headers.get('etag') || '').match(/"[0-9a-f]+-([0-9a-f]+)"/i); if (m) return parseInt(m[1], 16);
+  return cuerpo != null ? cuerpo : -1;
+}
 async function revisarItem(it, conRed, soloFaltantes) {
   let local = null, uLocal = null;
   for (const u of it.cands) { const r = await enCache(u); if (r) { local = r; uLocal = u; break; } }
@@ -5573,20 +5602,25 @@ async function revisarItem(it, conRed, soloFaltantes) {
   // ¿Cuál existe en el sitio y cuál es su versión?
   for (const u of it.cands) {
     let h = null;
-    try { h = await fetch(u, { method: 'HEAD', cache: 'no-store' }); } catch (e) { return { estado: local ? 'ok' : 'falta' }; }
+    try { h = await conLimite(u, { method: 'HEAD', cache: 'no-store' }, 15000); } catch (e) { return { estado: local ? 'ok' : 'falta' }; }
     if (!h.ok || /text\/html/i.test(h.headers.get('content-type') || '')) continue;
     if (local && uLocal === u) {
-      const a = local.headers.get('etag'), b = h.headers.get('etag'), la = local.headers.get('last-modified'), lb = h.headers.get('last-modified');
-      const igual = (a && b) ? a === b : (la && lb) ? la === lb : true;
-      if (igual) return { estado: 'ok' };
-      return { estado: 'cambio', url: u };
+      if (esTexto(u)) {      // texto: se compara el contenido (son archivos de pocos KB)
+        try { const [a, b] = await Promise.all([local.clone().text(), conLimite(u, { cache: 'no-store' }, 15000).then(r => r.ok ? r.text() : null)]); return b == null || a === b ? { estado: 'ok' } : { estado: 'cambio', url: u }; } catch (e) { return { estado: 'ok' }; }
+      }
+      let tl = tamDe(local); if (tl < 0) { try { tl = (await local.clone().blob()).size; } catch (e) {} }
+      const tr = tamDe(h);
+      if (tl > 0 && tr > 0) return tl === tr ? { estado: 'ok' } : { estado: 'cambio', url: u };
+      const a = local.headers.get('etag'), b = h.headers.get('etag');      // sin tamaño en ningún lado: como antes, por ETag
+      return (a && b && a !== b) ? { estado: 'cambio', url: u } : { estado: 'ok' };
     }
     return { estado: local ? 'cambio' : 'nuevo', url: u };
   }
   return { estado: local ? 'ok' : 'noexiste' };
 }
 async function guardarArchivo(u) {
-  const r = await fetch(u, { cache: 'reload' }); if (!r.ok) return false;
+  const r = await conLimite(u, { cache: 'reload' }, 90000); if (!r.ok) return false;
+  try { await r.clone().arrayBuffer(); } catch (e) { return false; }      // que haya llegado completo antes de reemplazar la copia buena
   // Borra la copia vieja de todas las cachés (si no, la vieja podría seguir ganando)
   try { for (const k of await caches.keys()) { const c = await caches.open(k); await c.delete(u, { ignoreSearch: true }); } } catch (e) {}
   await (await caches.open(esAud(u) ? C_MUS : C_MED)).put(u, r);
@@ -5620,7 +5654,7 @@ async function contenido(op) {          // op: { auto, musica }
           else { bajando++; try { if (await guardarArchivo(e.url)) { bajados++; if (e.estado === 'cambio') cambios++; } else faltan++; } catch (er) { faltan++; } }
         } else if (e.estado === 'falta') faltan++;
         else if (e.estado === 'noexiste') noEx[it.cands[0]] = 1;
-        n++; if (visible()) pinta(n, L.length, bajando ? 'Descargando contenido nuevo… ' + bajados + '/' + bajando : 'Revisando ' + n + '/' + L.length);
+        n++; if (visible()) pinta(n, L.length, bajando ? 'Revisando ' + n + '/' + L.length + ' · descargados ' + bajados + '/' + bajando : 'Revisando ' + n + '/' + L.length);
       }
     };
     await Promise.all([trabajador(), trabajador(), trabajador()]);
@@ -5640,12 +5674,14 @@ async function contenido(op) {          // op: { auto, musica }
 // Automático al abrir: baja lo que falte; una vez al día revisa también si cambió algo.
 // La música solo se baja sola con Wi-Fi o datos ilimitados (mismo criterio que el Simulador).
 function contenidoAuto() {
+  if (window.chhEscritorio) return;      // v481 · PC: el juego ya trae todos los archivos en el disco
   if (!navigator.onLine || !DIST.length) return;
   let ult = 0; try { ult = +localStorage.getItem('chh_nx_contenido') || 0; } catch (e) {}
   const auto = window.CHH_MEDIOS ? CHH_MEDIOS.puedeAuto() : true;
   contenido({ auto: true, revisar: Date.now() - ult > 12 * 3600e3, musica: auto || musicaConDatos() });
 }
 $('tDescargar').onclick = () => contenido({ auto: false, revisar: true, musica: true });
+if (window.chhEscritorio) { $('tDescargar').style.display = 'none'; $('tEstado').style.display = 'none'; $('tContenido').style.display = 'none'; }      // v481 · PC: los archivos ya están en el disco
 // ── v234 · Estado de lo descargado (solo mira el dispositivo, sin gastar datos) + música con datos móviles ──
 const musicaConDatos = () => { try { return localStorage.getItem('chh_musica_datos') === '1'; } catch (e) { return false; } };
 const mbTxt = b => b >= 1048576 ? (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
@@ -5664,6 +5700,7 @@ async function estadoContenido() {
 }
 async function pintarEstado() {
   const box = $('tEstado'); if (!box || !('caches' in window) || !DIST.length) return;
+  if (window.chhEscritorio) { box.hidden = true; const c = $('tContenido'), b = $('tDescargar'); if (c) c.hidden = true; if (b) b.hidden = true; return; }      // v481 · PC: no hace falta descargar
   if (_est) return _est;
   _est = (async () => {
     const R = await estadoContenido(), fal = R.img + R.mus;

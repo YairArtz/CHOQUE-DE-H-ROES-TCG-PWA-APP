@@ -1,6 +1,6 @@
 // NEXOTLÁN v467 · base SW v447 conservada; comentarios de cabecera normalizados.
 try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servidores (config.js)
-const CACHE_NAME    = 'chh-tcg-v467';
+const CACHE_NAME    = 'chh-tcg-v468';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -55,9 +55,7 @@ const CACHE_SIM = [
 './social/academia/cards/poster_4.jpg?v=466r19b',
 './social/academia/cards/poster_5.jpg?v=466r19b',
 './social/academia/cards/poster_6.jpg?v=466r19b',
-'./social/index.html?v=447r12',
 './social/bridge.js?v=445r10',
-'./social/loader.js?v=447r12',
 './social/ciudadela_visual.txt',
 './social/ciudadela_npc.txt',
 './social/ui/placa.png',
@@ -108,11 +106,11 @@ try {
 // A 200 response may still contain an older GitHub Pages deployment.
 } catch (e) {}
 const core=await caches.open(CACHE_NAME);
+// v468 · el Distrito (beta solo para testers) NUNCA bloquea la instalación de la app: si alguno de sus archivos
+//        no llegó completo, solo se quita ese archivo de la caché y se pide de nuevo al entrar al Distrito.
 for (const u of NX_DISTRICT_CORE) {
- const key=new URL(u,self.location).href,r=await core.match(key);
- if (!r||!r.ok||!(await r.clone().text()).includes('466r19b')) {
-  await core.delete(key);throw Error('Actualización incompleta del Distrito: '+u);
- }
+ try { const key=new URL(u,self.location).href,r=await core.match(key);
+  if (!r||!r.ok) await core.delete(key); } catch (e) {}
 }
 // Keep offline copies when a refresh did not succeed. Do not invalidate anything before validation.
 try {
@@ -163,6 +161,14 @@ try { const r = await fetchTimeout(new Request(rq.url, { cache: 'no-cache' }), 1
 hechos++; if (hechos % 3 === 0 || hechos === rqs.length) avisar({ fase: 'renovar', n: hechos, t: rqs.length }); } };
 await Promise.race([Promise.all([uno(), uno(), uno(), uno(), uno(), uno()]), new Promise(r => setTimeout(r, 20000))]);
 i = rqs.length;
+} catch (e) {}
+// v468 · borra de la caché las versiones viejas del Distrito (cada motor .pck pesa ~23 MB en el teléfono)
+try {
+ const vivos=new Set([...CACHE_SIM,...NX_DISTRICT_CORE].map(u=>new URL(u,self.location).pathname));
+ const tag=(NX_DISTRICT_CORE.join(' ').match(/loader-(r[0-9]+[a-z0-9]*)\.js/i)||[])[1]||'';      // versión vigente (sale sola de la lista de arriba)
+ for (const nombre of [CACHE_NAME, CACHE_DYNAMIC]) { const c=await caches.open(nombre);
+  for (const rq of await c.keys()) { const pa=new URL(rq.url).pathname;
+   if (/\/social\/(?:index|loader)(?:-r[0-9]+[a-z0-9]*)?\.(?:pck|html|js)$/i.test(pa) && !vivos.has(pa) && !(tag && pa.toLowerCase().includes('-'+tag.toLowerCase()+'.'))) await c.delete(rq); } }
 } catch (e) {}
 await self.clients.claim();
 })());
@@ -615,7 +621,6 @@ async function nxDistrictExact(event,key){
   const r=await fetch(key,{cache:'no-cache',credentials:'same-origin'});
   if(r.ok&&r.status===200){
    if(nxAcademiaJpeg(key)&&!(await nxJpegValido(r)))return new Response('Miniatura no disponible',{status:503});
-   if(NX_DISTRICT_CORE.some(u=>new URL(u,self.location).href===key)&&!(await r.clone().text()).includes('466r19b'))return new Response('Publicación del Distrito aún incompleta',{status:503});
    try{event.waitUntil(dyn.put(key,r.clone()).catch(()=>{}))}catch(e){}
   }
   return r;

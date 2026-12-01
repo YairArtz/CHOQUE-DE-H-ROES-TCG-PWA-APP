@@ -2,12 +2,13 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='479b';
+const NX_ACT_V='483a';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
  {id:'ojo',txt:'Termina una ronda de Ojo Certero en la Academia',premio:5},
  {id:'memoria',txt:'Completa una partida de Memoria en la Taberna',premio:5},
  {id:'reliquia',txt:'Restaura una reliquia en el Taller',premio:5},
+ {id:'expediente',txt:'Cierra una investigación en el Archivo de los Ancestros',premio:5},
  {id:'choque',txt:'Participa en un Choque amistoso en la Arena',premio:10}];
 const NX_ACT_TITULOS=[
  {id:'estudiante',nombre:'Estudiante del Nexo',req:'Completa 3 pruebas de la Academia',k:'pruebas',meta:3},
@@ -15,11 +16,13 @@ const NX_ACT_TITULOS=[
  {id:'ojo',nombre:'Ojo Certero',req:'Identifica 25 cartas por su fragmento',k:'ojo_aciertos',meta:25},
  {id:'memoria',nombre:'Maestro de la Memoria',req:'Completa 10 partidas de Memoria',k:'memoria',meta:10},
  {id:'restaurador',nombre:'Restaurador de Reliquias',req:'Restaura 10 reliquias',k:'reliquias',meta:10},
+ {id:'investigador',nombre:'Investigador Multiversal',req:'Resuelve 20 expedientes en el Archivo',k:'expedientes',meta:20},
  {id:'campeon',nombre:'Campeón Convergente',req:'Participa en 10 Choques amistosos',k:'choques',meta:10},
  {id:'constante',nombre:'Constancia Heroica',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
 const NX_ACT_SERVICIOS={
  taberna:{js:'social/taberna/memoria-r22.js',global:'NXMemoria',pos:[21,5.4,-13.1],evento:'memoria',premioId:'memoria'},
- atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'}};
+ atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'},
+ archivo_verde:{js:'social/archivo/expediente-r23.js',global:'NXExpediente',pos:[-110,21.6,-114.6],evento:'expediente',premioId:'expediente'}};      // v483
 let NX_ACT_ACTIVA=null,NX_ACT_CARGA=null,NX_ACT_IMPORTANDO=false;
 
 function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((r,x)=>(r[x.type]=x.value,r),{});return `${p.year}-${p.month}-${p.day}`;}
@@ -62,6 +65,7 @@ function nxActRegistrar(evento,datos={}){
   else if(evento==='ojo'){inc('ojo_aciertos',Math.max(0,Math.min(10,Number(datos.aciertos)||0)));if((Number(datos.racha)||0)>(Number(e.cont.ojo_racha)||0))e.cont.ojo_racha=Number(datos.racha)}
   else if(evento==='memoria')inc('memoria');
   else if(evento==='reliquia')inc('reliquias');
+  else if(evento==='expediente')inc('expedientes',Math.max(0,Math.min(5,Number(datos.aciertos)||0)));
   else if(evento==='choque')inc('choques');
   let monedas=0;
   const m=NX_ACT_MISIONES.find(x=>x.id===evento);
@@ -104,6 +108,14 @@ function nxActCartas(n){
  return out.slice(0,n);
 }
 
+// v483 · Datos de una carta para las pistas del Archivo (sin el nombre; la página del juego los tiene en CARD/GALI)
+function nxActDatos(id){
+ const c=CARD[id];if(!c)return {};
+ let exp='';try{const g=GALI[String(c.galeriaId||'')];exp=String((g&&g.expansion)||c.expansion||'')}catch(_){}
+ exp=exp.replace(/^sobre_/,'').replace(/_/g,' ').trim();exp=exp?exp.replace(/\b\w/g,x=>x.toUpperCase()):'';
+ const rz={comun:'común',poco_comun:'poco común',rara:'rara',foil:'foil',foil_poco_comun:'foil poco común',secreta:'secreta'};
+ return {tipo:c.tipo,rareza:rz[c.rareza]||'',coste:c.coste,fue:c.fue,res:c.res,cor:c.cor,imp:c.imp,texto:String(c.texto||''),invitado:!!c.invitado,expansion:exp,alias:Array.isArray(c.alias)?c.alias:[]};
+}
 function nxActSonido(t){try{if(MUTE)return;
  if(t==='victoria'){nxSocialSon('aceptar');setTimeout(()=>{try{sonMonedas()}catch(_){}},260);nxSocialVib(220,.6);return}
  if(t==='monedas'){sonMonedas();return}
@@ -127,7 +139,8 @@ async function nxActAbrir(id,m){
    estado:()=>nxActPremioDisponible(cfg.premioId),
    cartas:n=>fuente(n),muestra:k=>muestras[k]||'',trato:()=>{try{return esHeroina()?'Heroína':'Héroe'}catch(_){return 'Héroe'}},
    sonido:nxActSonido,
-   finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0});},
+   datos:nxActDatos,
+   finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0,aciertos:Number(d?.aciertos)||0});},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});
   NX_ACT_CARGA=null;await nxSocialTerminarCarga(false);
  }catch(e){console.warn('Actividad del Distrito',e);NX_ACT_CARGA=null;if(NX_CIUD_SESSION===session&&NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO){nxSocialRegreso();toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}

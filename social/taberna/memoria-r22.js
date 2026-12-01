@@ -1,6 +1,6 @@
 /* NEXOTLÁN 475 · Taberna Dimensional · Memoria multiversal (8 parejas). */
 (function(root){'use strict';
-const UI='479b',PAREJAS=8;
+const UI='483a',PAREJAS=8;
 function premio(intentos){return intentos<=11?8:intentos<=14?6:intentos<=18?4:2;}
 function barajar(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function montar(host,api){

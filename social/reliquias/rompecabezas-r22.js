@@ -1,6 +1,6 @@
 /* NEXOTLÁN 475 · Taller de Reliquias · Restauración (rompecabezas de intercambio con ilustraciones reales). */
 (function(root){'use strict';
-const UI='478a';
+const UI='483a';
 const DIF={aprendiz:{n:3,nombre:'APRENDIZ',base:5},maestro:{n:4,nombre:'MAESTRO',base:8}};
 function premio(dif,cambios){const d=DIF[dif]||DIF.aprendiz;return d.base+(cambios<=d.n*d.n-1?2:0);}
 function barajar(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}

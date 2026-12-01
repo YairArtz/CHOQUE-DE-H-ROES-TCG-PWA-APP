@@ -1946,7 +1946,7 @@ body:has(#sTramo.on) .modal:not(#mPausa){backdrop-filter:none!important;-webkit-
 <script src="nexotlan-logo.js" defer></script>
 <script src="iconos.js"></script>   <!-- íconos propios (assets/iconos/iconos.txt) -->
 <script src="social-ciudadela.js?v=483"></script>
-<script src="social-nexotlan.js?v=483"></script>
+<script src="social-nexotlan.js?v=484"></script>
 <style>#sSocial{position:absolute;inset:0;background:#10132d;min-height:0}#sSocial .nx-social-bar{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px;background:#141024;color:#f5a623;font:600 14px Rajdhani,sans-serif}#sSocial .nx-social-bar button{border:1px solid #cc55ff;border-radius:6px;background:#29183b;color:white;padding:4px 8px;font:600 13px Rajdhani,sans-serif;white-space:nowrap}#nxSocialMetrica{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#nxSocialFrame{display:block;flex:1;min-height:0;width:100%;border:0}
 #sMenu .mn-ops{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#cc55ff transparent}</style>
 </head>
@@ -4541,7 +4541,7 @@ async function procesarResultado0() {
   if (p0._tramo && !p0._punto) {
     const ok = res.won && !res.abandono;
     const extra = [premio ? '+' + premio + ' monedas' : '', bonoCal ? '+' + bonoCal + ' por calificación ' + cal : ''].filter(Boolean).join(' · ');
-    estTramo(p0._tramo).post = { id: p0._nid, gano: ok, txt: res.abandono ? 'Te fuiste a media partida… eso cuenta como derrota.' : String((res.won ? p.victoria : p.derrota) || (res.won ? '¡Bien jugado!' : 'Suerte para la próxima.')), extra };
+    estTramo(p0._tramo).post = { id: p0._nid, gano: ok, txt: res.abandono ? String(p.derrota || 'Te fuiste a media partida… eso cuenta como derrota.') : String((res.won ? p.victoria : p.derrota) || (res.won ? '¡Bien jugado!' : 'Suerte para la próxima.')), extra };
     if (premio) sonMonedas();
     if (ok) { const cartas = darPremio(p, !antes); guardar(); pintarHud(); if (cartas && cartas.length) await mostrarPremio(cartas); }
     // v328 · el Ánima puede soltar un objeto (p. ej. un sobre del distrito anterior) la primera vez que la vences
@@ -4557,11 +4557,11 @@ async function procesarResultado0() {
   }
   // v397 · rivales del mapa que viven en una ruta (Drake, Poxak, el Alquimista y la 1ª forma de Vellond): su frase en la ventanita de la ruta
   const globo = !!(p0._punto && fase === 1);
-  if (globo) estTramo(p0._tramo).post = { id: p0._nid, gano: !!(res.won && !res.abandono), txt: res.abandono ? 'Te fuiste a media partida… eso cuenta como derrota.' : String((res.won ? p.victoria : p.derrota) || (res.won ? '¡Bien jugado!' : 'Suerte para la próxima.')), extra: '' };
+  if (globo) estTramo(p0._tramo).post = { id: p0._nid, gano: !!(res.won && !res.abandono), txt: res.abandono ? String(p.derrota || 'Te fuiste a media partida… eso cuenta como derrota.') : String((res.won ? p.victoria : p.derrota) || (res.won ? '¡Bien jugado!' : 'Suerte para la próxima.')), extra: '' };
   const finalGanado = res.won && !res.abandono && /^(si|sí|1|true)$/i.test(String(p0.final || '').trim());
   if (p0._punto) { if (!(conVelo && finalGanado)) await escenaTramo(p0); }      // v418 · tras vencer al jefe final no se carga la isla: se va directo al Atrio
   else { mostrarMapa(); enfocarPunto(p); }
-  if (!globo) await dialogo(p, res.won ? p.victoria : p.derrota);
+  if (!globo) await dialogo(p, res.won && !res.abandono ? p.victoria : p.derrota);      // v483 · si abandona, dice su frase (y voz) de derrota
   if (res.abandono) await mensaje('🚪 CHOQUE ABANDONADO', 'Saliste del Choque antes de terminarlo: cuenta como <b>derrota</b>.');
   if (premio) { sonMonedas(); toast('<i class="mn"></i> +' + premio + ' monedas' + (bonoCal ? ` · <b>+${bonoCal}</b> por calificación ${cal}` : '') + (mejorCal ? ' · ¡mejor calificación!' : '')); }
   if (res.won && !res.abandono) { const cartas = darPremio(p, !antes); guardar(); pintarHud(); await mostrarPremio(cartas); }

@@ -1,8 +1,0 @@
-'use strict';
-(()=>{
-const permitido=()=>{try{return parent!==window&&parent.location.origin===location.origin&&parent.nxSocialFrameAutorizado(window)===true}catch(e){return false}};
-if(!permitido()){const l=document.getElementById('carga');if(l)l.textContent='Distrito Convergente · Acceso exclusivo para testers. Entra desde Modo Aventura.';document.getElementById('mov')?.remove();document.getElementById('acciones')?.remove();return;}
-const F=window.fetch.bind(window);window.fetch=function(u,o){const s=typeof u==='string'?u:u?.url||'';if(s.split('?')[0].endsWith('/index.wasm')){return Promise.all(['../tramo/index.wasm.p1','../tramo/index.wasm.p2'].map(p=>F(p,o).then(r=>{if(!r.ok)throw Error('Motor '+r.status);return r.arrayBuffer()}))).then(b=>{const t=new Uint8Array(b.reduce((n,x)=>n+x.byteLength,0));let k=0;for(const x of b){t.set(new Uint8Array(x),k);k+=x.byteLength}return new Response(t,{headers:{'Content-Type':'application/wasm','Content-Length':String(t.byteLength)}})})}if(s.split('?')[0].endsWith('index.pck')){const v=new URL(s,location.href);v.searchParams.set('v','447r12');return F(v.href,{...o,cache:'no-store'})}return F(u,o)};
-const label=document.getElementById('carga');const engine=new Engine({executable:'../tramo/index',mainPack:'index.pck',canvas:document.getElementById('canvas'),canvasResizePolicy:2,focusCanvas:true,ensureCrossOriginIsolationHeaders:false});
-engine.startGame({onProgress:(n,t)=>{if(t)label.textContent='Cargando Distrito Convergente… '+Math.round(n/t*100)+'%'}}).then(()=>{label.remove()}).catch(e=>{label.textContent='No se pudo iniciar Distrito Convergente: '+e.message;parent.postMessage({nxSocial:1,dir:'frame',m:{tipo:'error',mensaje:String(e)}},location.origin)});
-})();

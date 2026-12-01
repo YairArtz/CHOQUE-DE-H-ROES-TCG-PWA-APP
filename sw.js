@@ -65,7 +65,7 @@ try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servi
 //           aparte, al final del archivo: sus archivos grandes NO se descargan para todos los jugadores y
 //           ningún archivo del Distrito puede bloquear la instalación o la actualización de la app.
 // ================================================================
-const CACHE_NAME    = 'chh-tcg-v471';
+const CACHE_NAME    = 'chh-tcg-v472';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -700,7 +700,7 @@ function rangeResponse(buf, type, range) {
 // Versión vigente: la del cargador que usa social-nexotlan.js. Al publicar una versión nueva del Distrito
 // solo hay que actualizar esta lista (y subir CACHE_NAME); nada del Distrito puede impedir que la app se actualice.
 // Archivos vigentes del Distrito (todo lo demás de social/index-*, loader-* y recursos-* se borra de los teléfonos)
-const NX_DISTRITO_VIGENTES = ['index-r20c', 'loader-r20c', 'recursos-r20b'];
+const NX_DISTRITO_VIGENTES = ['index-r20d', 'loader-r20d', 'recursos-r20d'];
 async function nxDistritoFijo(req) {
   const dyn = await caches.open(CACHE_DYNAMIC), key = req.url.split('?')[0];
   const cached = await dyn.match(key);

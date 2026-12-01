@@ -1,10 +1,10 @@
 /* NEXOTLÁN 475 · Taberna Dimensional · Memoria multiversal (8 parejas). */
 (function(root){'use strict';
-const UI='476a',PAREJAS=8;
+const UI='476b',PAREJAS=8;
 function premio(intentos){return intentos<=11?8:intentos<=14?6:intentos<=18?4:2;}
 function barajar(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function montar(host,api){
-  const M=root.NXMarco.crear(host,{titulo:'MEMORIA MULTIVERSAL',sub:'TABERNA DIMENSIONAL',clase:'taberna',salir:api.salir});
+  const M=root.NXMarco.crear(host,{titulo:'MEMORIA MULTIVERSAL',sub:'TABERNA NEXO',clase:'taberna',salir:api.salir});
   const {node,btn,panel,focus,hud}=M;
   let intentos=0,pares=0,abiertas=[],bloqueo=false,cartas=[],inicio=0;
   function pintarHud(){hud.replaceChildren();const a=node('span','','INTENTOS');a.append(node('b','',String(intentos)));const b=node('span','','PAREJAS');b.append(node('b','',`${pares}/${PAREJAS}`));hud.append(a,b);}
@@ -37,20 +37,25 @@ function montar(host,api){
       b.classList.add('vuelta');abiertas.push([b,c]);api.sonido?.('carta');
       if(abiertas.length<2)return;
       intentos++;pintarHud();const [[b1,c1],[b2,c2]]=abiertas;abiertas=[];
-      if(c1.id===c2.id){pares++;pintarHud();setTimeout(()=>{b1.classList.add('par');b2.classList.add('par');b1.disabled=b2.disabled=true;ult.textContent='¡Pareja! '+c1.nombre;api.sonido?.('par');
+      if(c1.id===c2.id){pares++;pintarHud();setTimeout(()=>{b1.classList.add('par');b2.classList.add('par');b1.disabled=b2.disabled=true;ult.textContent='¡Pareja! '+c1.nombre;api.sonido?.('par');flota(b2,'¡PAREJA!');
           if(pares===PAREJAS)setTimeout(fin,650);else{const sig=Array.from(grid.children).find(x=>!x.disabled);if(document.activeElement===b2||document.activeElement===b1)focus(sig);}},260);}
-      else{bloqueo=true;setTimeout(()=>{b1.classList.remove('vuelta');b2.classList.remove('vuelta');bloqueo=false;},900);}
+      else{bloqueo=true;setTimeout(()=>{b1.classList.add('fallo');b2.classList.add('fallo')},520);setTimeout(()=>{b1.classList.remove('vuelta','fallo');b2.classList.remove('vuelta','fallo');bloqueo=false;},900);}
     }
   }
+  function flota(ancla,txt){const z=M.el,zr=z.getBoundingClientRect(),r=ancla.getBoundingClientRect();const t=node('b','flota-txt',txt);t.style.left=(r.left-zr.left+r.width/2)+'px';t.style.top=(r.top-zr.top+r.height/2)+'px';z.appendChild(t);setTimeout(()=>t.remove(),1200);}
   async function fin(){
     if(!M.vivo())return;
     const seg=Math.round((Date.now()-inicio)/1000);
+    api.sonido?.('victoria');
+    await M.celebrar({titulo:'¡MESA LIMPIA!',sub:`${intentos} INTENTOS`,sello:intentos<=11?'S':intentos<=14?'A':intentos<=18?'B':'C',selloTxt:'RANGO',perfecto:intentos<=11});
+    if(!M.vivo())return;
     const p=panel('nxm-dos'),izq=node('div','nxm-col nxm-res-box'),der=node('div','nxm-col');
     izq.append(node('div','nxm-badge','¡MESA COMPLETADA!'),node('div','nxm-score',String(intentos)),node('p','',`intentos · ${Math.floor(seg/60)}:${String(seg%60).padStart(2,'0')} min`),node('p','',intentos<=11?'Memoria de campeón: casi sin fallos.':intentos<=16?'¡Buen ojo, Nexotl!':'Cada ronda entrena tu memoria.'));
     const st=node('div','nxm-info','Guardando resultado…');der.append(node('div','nxm-badge','RECOMPENSA'),st);p.append(izq,der);
     let r;try{r=await api.finalizar({intentos,segundos:seg,premio:premio(intentos)})}catch(_){r={ok:false,txt:'No se pudo guardar el resultado.'}}
     if(!M.vivo())return;
     st.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)st.classList.add('practica');
+    if(r.ok&&r.monedas>0){M.monedas(st,r.monedas);api.sonido?.('monedas');}
     const a=node('div','nxm-actions');a.append(btn('VOLVER AL DISTRITO',M.salir,true),btn('OTRA PARTIDA',jugar));der.append(a);focus(a.firstChild);
   }
   intro();

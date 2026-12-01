@@ -1,7 +1,7 @@
 /* NEXOTLÁN 475a (antes 472a) · Academia del Distrito. Interfaz rediseñada (línea Nexotlan) con un solo cursor.
    VERSION sigue siendo 466r19b: es la versión del banco de preguntas (preguntas-r19.json). */
 (function(root){'use strict';
-const VERSION='466r19b', UI='475a', NUM=5, PREMIOS=[0,2,4,7,10,15];
+const VERSION='466r19b', UI='476a', NUM=5, PREMIOS=[0,2,4,7,10,15];
 // Una carta de cada tipo (miniaturas del repositorio). Sector y Arena son horizontales.
 const CARTAS=[
  {tipo:'PERSONAJE',img:'cartas/crisis_dimensional_040.jpg'},
@@ -29,7 +29,7 @@ function montar(host,bank,api){
   host.appendChild(el);
   const main=el.querySelector('main'),close=el.querySelector('.nxac-close');
   let dead=false,questions=[],i=0,score=0,answered=false,done=false,closing=false,startingDay='',eligible=false;
-  let gpLoopId=0,gpPrev=[],gpNextRepeat=0;
+  let gpLoopId=0;
 
   // Un solo cursor: mientras la Academia está abierta, el control global (gamepad.js) cede la entrada.
   const gpAntes=root.GP_PAUSA, gpPropio=()=>true;
@@ -117,12 +117,14 @@ function montar(host,bank,api){
   }
   async function ojoResultado(){
     done=true;
+    if(ojoAciertos>=3)await celebrar({titulo:ojoAciertos===NUM?'¡OJO DE NEXOTL!':'¡BUEN OJO!',sub:`${ojoAciertos} DE ${NUM} CARTAS`,sello:`${ojoAciertos}/${NUM}`,selloTxt:'RACHA '+ojoMejor,perfecto:ojoAciertos===NUM});
+    if(dead||closing)return;
     const p=panel('nxac-res');
     const izq=node('div','nxac-col nxac-score-box'),der=node('div','nxac-col');
     izq.append(node('div','nxac-badge','OJO DE NEXOTL'),node('div','nxac-score',`${ojoAciertos}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',`Mejor racha: ${ojoMejor}`));
     const status=node('div','nxac-info','Guardando resultado…');der.append(node('div','nxac-badge','RECOMPENSA'),status);p.append(izq,der);
     let r;try{r=await api.finalizarOjo(ojoAciertos,ojoMejor)}catch(_){r={ok:false,txt:'No se pudo guardar el resultado.'}}if(dead||closing)return;
-    status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');
+    status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');else monedasFx(status,r.txt);
     const actions=node('div','nxac-actions');actions.append(btn('VOLVER AL DISTRITO',salir,true),btn('OTRA RONDA',ojoIniciar));der.append(actions);focus(actions.firstChild);
   }
   function iniciar(){if(dead||closing)return;questions=sesion(bank);startingDay=fecha();eligible=api.estado();score=i=0;done=false;resultados=[];mostrar();}
@@ -146,6 +148,8 @@ function montar(host,bank,api){
   }
   async function resultado(){
     done=true;
+    if(score>=3)await celebrar({titulo:score===NUM?'¡PERFECTO!':'¡APROBADO!',sub:`${score} DE ${NUM} ACIERTOS`,sello:`${score}/${NUM}`,selloTxt:'REGLAMENTO',perfecto:score===NUM});
+    if(dead||closing)return;
     const p=panel('nxac-res');
     const izq=node('div','nxac-col nxac-score-box'),der=node('div','nxac-col');
     izq.append(node('div','nxac-badge','PRUEBA COMPLETADA'),node('div','nxac-score',`${score}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',score===NUM?'¡Dominio total del reglamento!':score>=3?'Buen trabajo, Nexotl.':'Cada respuesta te ayuda a mejorar tu estrategia.'));
@@ -153,7 +157,7 @@ function montar(host,bank,api){
     der.append(node('div','nxac-badge','RECOMPENSA'),status);
     p.append(izq,der);
     let r;try{r=await api.finalizar(score,startingDay,eligible)}catch(_){r={ok:false,txt:'No se pudo guardar el resultado. No se han abonado monedas.'}}if(dead||closing)return;
-    status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');
+    status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');else monedasFx(status,r.txt);
     const actions=node('div','nxac-actions');actions.append(btn('VOLVER AL DISTRITO',salir,true),btn('OTRA PRUEBA',inicio));der.append(actions);focus(actions.firstChild);
   }
 
@@ -171,33 +175,31 @@ function montar(host,bank,api){
   }
   function activate(){const a=document.activeElement;if(a&&el.contains(a)&&typeof a.click==='function')a.click();}
   function key(e){if(dead)return;switch(e.key){case 'Escape':e.preventDefault();e.stopPropagation();salir();return;case 'Enter':case ' ':if(document.activeElement&&document.activeElement.tagName==='BUTTON'){e.preventDefault();activate();return;}break;case 'ArrowUp':e.preventDefault();moveBy(0,-1);return;case 'ArrowDown':e.preventDefault();moveBy(0,1);return;case 'ArrowLeft':e.preventDefault();moveBy(-1,0);return;case 'ArrowRight':e.preventDefault();moveBy(1,0);return;case 'Tab':{const a=botones();if(!a.length)return;const first=a[0],last=a[a.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();focus(last)}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();focus(first)}return;}}}
-  function gpPressed(btns,idx){return !!(btns[idx]&&btns[idx].pressed);}
-  function gpHit(btns,idx){const on=gpPressed(btns,idx),was=!!gpPrev[idx];gpPrev[idx]=on;return on&&!was;}
-  function gpHeld(btns,idx){return !!(btns[idx]&&btns[idx].pressed);}
-  let gpPrimero=true;
+  // v476 · mismo tacto que el resto de menús (gamepad.js): zona muerta .5, repetición tras 330 ms y luego cada 110 ms;
+  // en la vista girada del móvil la cruceta sigue la orientación del jugador.
+  const DZ=.5,REP0=330,REP=110,est0={},repT={};let gpPrimero=true;
+  const aPantalla=(dx,dy)=>{const r=document.documentElement.classList;if(!r.contains('rot'))return [dx,dy];return r.contains('flip')?[dy,-dx]:[-dy,dx];};
+  const mover=(dx,dy)=>{const [sx,sy]=aPantalla(dx,dy);moveBy(sx,sy);try{root.nxUiSon?.('mover')}catch(_){}};
   function pollGamepad(ts){
     if(dead||closing)return;
     try{
       const pads=navigator.getGamepads?navigator.getGamepads():null; const gp=pads&&Array.from(pads).find(Boolean);
       if(gp){
-        const btns=gp.buttons||[]; const ax=gp.axes||[];
-        // El botón que abrió la Academia sigue presionado en el primer cuadro: no cuenta.
-        if(gpPrimero){gpPrimero=false;btns.forEach((b,k)=>gpPrev[k]=!!(b&&b.pressed));}
-        const x=(ax[0]||0), y=(ax[1]||0);
-        let moved=false;
-        const canRepeat = ts>=gpNextRepeat;
-        const left=gpHit(btns,14)||(canRepeat&&(gpHeld(btns,14)||x<-0.55));
-        const right=gpHit(btns,15)||(canRepeat&&(gpHeld(btns,15)||x>0.55));
-        const up=gpHit(btns,12)||(canRepeat&&(gpHeld(btns,12)||y<-0.55));
-        const down=gpHit(btns,13)||(canRepeat&&(gpHeld(btns,13)||y>0.55));
-        if(left){moveBy(-1,0);moved=true;} else if(right){moveBy(1,0);moved=true;} else if(up){moveBy(0,-1);moved=true;} else if(down){moveBy(0,1);moved=true;}
-        if(moved){gpNextRepeat=ts+170;el.classList.add('gp');} else if(Math.abs(x)<0.3&&Math.abs(y)<0.3&&!gpHeld(btns,12)&&!gpHeld(btns,13)&&!gpHeld(btns,14)&&!gpHeld(btns,15))gpNextRepeat=ts;
-        if(gpHit(btns,0)||gpHit(btns,9))activate();
-        if(gpHit(btns,1)||gpHit(btns,8))salir();
-      } else gpPrev=[];
+        const b=gp.buttons||[],ax=gp.axes||[];const pul=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));const x=ax[0]||0,y=ax[1]||0;
+        const est={up:pul(12)||y<-DZ,down:pul(13)||y>DZ,left:pul(14)||x<-DZ,right:pul(15)||x>DZ,a:pul(0)||pul(9),b:pul(1)||pul(8)};
+        if(gpPrimero){gpPrimero=false;Object.assign(est0,est);}
+        else{
+          [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]].forEach(([k,dx,dy])=>{if(!est[k])return;if(!est0[k]){repT[k]=ts+REP0;mover(dx,dy);el.classList.add('gp');}else if(ts>=repT[k]){repT[k]=ts+REP;mover(dx,dy);}});
+          if(est.a&&!est0.a)activate();if(est.b&&!est0.b)salir();
+          Object.assign(est0,est);
+        }
+      } else gpPrimero=true;
     }catch(_){ }
     gpLoopId=requestAnimationFrame(pollGamepad);
   }
+  // v476 · celebración al ganar (la comparte el Distrito: confeti, letras y sello)
+  async function celebrar(o){if(!root.NXMarco?.celebrar)return;try{root.nxActSonido?.('victoria')}catch(_){}await root.NXMarco.celebrar(el,o);}
+  function monedasFx(anc,txt){const m=/\+(\d+)/g;let t=0,x;while((x=m.exec(String(txt||''))))t+=+x[1];if(t>0&&root.NXMarco?.monedas){root.NXMarco.monedas(el,anc,t);try{root.nxActSonido?.('monedas')}catch(_){}}}
 
   el.addEventListener('keydown',key);
   gpLoopId=requestAnimationFrame(pollGamepad);

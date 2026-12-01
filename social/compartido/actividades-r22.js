@@ -2,7 +2,7 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='476a';
+const NX_ACT_V='476b';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
  {id:'ojo',txt:'Termina una ronda de Ojo de Nexotl en la Academia',premio:5},
@@ -19,7 +19,7 @@ const NX_ACT_TITULOS=[
  {id:'constante',nombre:'Nexotl Constante',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
 const NX_ACT_SERVICIOS={
  taberna:{js:'social/taberna/memoria-r22.js',global:'NXMemoria',pos:[21,5.4,-13.1],evento:'memoria',premioId:'memoria'},
- atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia'}};
+ atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'}};
 let NX_ACT_ACTIVA=null,NX_ACT_CARGA=null,NX_ACT_IMPORTANDO=false;
 
 function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((r,x)=>(r[x.type]=x.value,r),{});return `${p.year}-${p.month}-${p.day}`;}
@@ -86,6 +86,15 @@ function nxActElegirTitulo(id){
  const r=nxActGuardar(x=>{x.titulo=id||'';x.titulo_nombre=t?t.nombre:'';return 0});return r.ok;
 }
 
+// v476 · Reliquias: ilustraciones de una expansión concreta (ANCESTROS, la primera del juego) tomadas de la galería.
+// Solo se muestran como arte, no se regalan; aun así se excluye Ateotl y los avisos/banners.
+function nxActCartasExp(exp,n){
+ const out=[],vistos=new Set();
+ try{for(const g of Object.values(GALI)){if(!g||g.expansion!==exp)continue;const t=String(g.tipo||'').toUpperCase(),nom=String(g.nombre||'');
+  if(!nom||/BANNER/.test(t)||/AGOTADA|ateotl/i.test(nom)||vistos.has(nom))continue;const img=galPath(g.ampliada||g.miniatura);if(!img)continue;vistos.add(nom);out.push({id:String(g.id),nombre:nom,tipo:t,img});}}catch(e){console.warn('Actividades: galería',e)}
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+ return out.length?out.slice(0,n):nxActCartas(n);
+}
 // Cartas para los minijuegos: solo premiables (sin Ateotl, BOSS ni expansiones prohibidas), personaje o amalgama.
 function nxActCartas(n){
  const vistos=new Set(),out=[];
@@ -95,6 +104,10 @@ function nxActCartas(n){
  return out.slice(0,n);
 }
 
+function nxActSonido(t){try{if(MUTE)return;
+ if(t==='victoria'){nxSocialSon('aceptar');setTimeout(()=>{try{sonMonedas()}catch(_){}},260);nxSocialVib(220,.6);return}
+ if(t==='monedas'){sonMonedas();return}
+ nxSocialSon(t==='par'?'abrir':t==='pieza'?'aceptar':'mover');if(t==='par')nxSocialVib(40,.3);}catch(_){}}
 function nxActCerrar(){if(NX_ACT_ACTIVA){try{NX_ACT_ACTIVA.cerrar()}catch(_){}NX_ACT_ACTIVA=null;}NX_ACT_CARGA=null;}
 async function nxActAbrir(id,m){
  const cfg=NX_ACT_SERVICIOS[id];if(!cfg||NX_ACT_CARGA||NX_ACT_ACTIVA||NX_ACT_IMPORTANDO)return;if(!nxActAutorizado()){toast('🔒 Actividad: la sesión del Distrito no está autorizada. Sal y vuelve a entrar.');return}
@@ -108,11 +121,12 @@ async function nxActAbrir(id,m){
   if(!window.NXMarco)await nxActCargarScript('social/compartido/marco-r22.js?v='+NX_ACT_V);
   if(window[cfg.global]?.UI!==NX_ACT_V)await nxActCargarScript(cfg.js+'?v='+NX_ACT_V);
   if(NX_CIUD_CARGA!==c||NX_CIUD_SESSION!==session)return;if(S!==partida||!nxActAutorizado())throw Error('Sesión cambiada');
-  const muestras=nxActCartas(4).map(x=>x.img);
+  const fuente=n=>cfg.expansion?nxActCartasExp(cfg.expansion,n):nxActCartas(n);
+  const muestras=fuente(4).map(x=>x.img);
   NX_ACT_ACTIVA=window[cfg.global].montar(document.getElementById('stage'),{
    estado:()=>nxActPremioDisponible(cfg.premioId),
-   cartas:n=>nxActCartas(n),muestra:k=>muestras[k]||'',
-   sonido:t=>{try{if(MUTE)return;if(typeof nxSocialSon==='function')nxSocialSon(t==='par'?'abrir':'mover')}catch(_){}},
+   cartas:n=>fuente(n),muestra:k=>muestras[k]||'',
+   sonido:nxActSonido,
    finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0});},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});
   NX_ACT_CARGA=null;await nxSocialTerminarCarga(false);
@@ -142,4 +156,4 @@ function nxActPintarProgreso(host){
 #mPausa .nx-act-bar{height:4px;background:#22355f;margin-right:40px}#mPausa .nx-act-bar i{display:block;height:100%;background:linear-gradient(90deg,#36d6ff,#f5a623)}
 #mPausa .nx-act-t.ok{color:#eef2ff;border-color:rgba(245,166,35,.6);cursor:pointer}#mPausa .nx-act-t.ok b{color:#ffd166}
 #mPausa .nx-act-t.on{background:linear-gradient(110deg,rgba(245,166,35,.25),rgba(8,17,42,.7));border-color:#ffd166;box-shadow:inset 3px 0 0 #ffd166}`;document.head.appendChild(s);})();
-window.nxActRegistrar=nxActRegistrar;window.nxActAbrir=nxActAbrir;window.nxActCerrar=nxActCerrar;window.nxActPintarProgreso=nxActPintarProgreso;window.nxActCartas=nxActCartas;window.nxActPremioDisponible=nxActPremioDisponible;
+window.nxActSonido=nxActSonido;window.nxActRegistrar=nxActRegistrar;window.nxActAbrir=nxActAbrir;window.nxActCerrar=nxActCerrar;window.nxActPintarProgreso=nxActPintarProgreso;window.nxActCartas=nxActCartas;window.nxActPremioDisponible=nxActPremioDisponible;

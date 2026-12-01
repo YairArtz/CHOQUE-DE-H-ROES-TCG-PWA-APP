@@ -1,4 +1,4 @@
-/* NEXOTLÁN 475 · Marco común de las actividades del Distrito (Taberna, Taller…).
+/* NEXOTLÁN 476 · Marco común de las actividades del Distrito (Taberna, Taller…).
    Misma línea visual que la Academia: un solo cursor (ratón, teclado y control mueven el mismo foco),
    el control global (gamepad.js) cede la entrada mientras la actividad está abierta. */
 (function(root){'use strict';
@@ -13,7 +13,11 @@ function crear(host,o){
   el.querySelector('small').textContent=o.sub||'DISTRITO CONVERGENTE';el.querySelector('h1').textContent=o.titulo||'';
   host.appendChild(el);
   const main=el.querySelector('main'),hud=el.querySelector('.nxm-hud');
-  let dead=false,closing=false,gpLoop=0,gpPrev=[],gpNext=0,gpPrimero=true;
+  let dead=false,closing=false,gpLoop=0,gpPrimero=true;
+  const DZ=.5,REP0=330,REP=110;
+  // Vista girada del móvil: la dirección del control es la del jugador, no la de la pantalla (igual que gamepad.js)
+  const aPantalla=(dx,dy)=>{const r=document.documentElement.classList;if(!r.contains('rot'))return [dx,dy];return r.contains('flip')?[dy,-dx]:[-dy,dx];};
+  const mover=(dx,dy)=>{const [sx,sy]=aPantalla(dx,dy);moveBy(sx,sy);try{root.nxUiSon?.('mover')}catch(_){}};
   const gpAntes=root.GP_PAUSA,gpPropio=()=>true;try{root.GP_PAUSA=gpPropio}catch(_){}
   const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   function btn(txt,fn,gold=false){const b=node('button','nxm-bt '+(gold?'gold':'sec'));b.type='button';b.append(node('span','',txt));b.addEventListener('click',fn);return b;}
@@ -37,23 +41,56 @@ function crear(host,o){
     case 'Enter':case ' ':if(document.activeElement&&document.activeElement.tagName==='BUTTON'){e.preventDefault();activar();}return;
     case 'ArrowUp':e.preventDefault();moveBy(0,-1);return;case 'ArrowDown':e.preventDefault();moveBy(0,1);return;
     case 'ArrowLeft':e.preventDefault();moveBy(-1,0);return;case 'ArrowRight':e.preventDefault();moveBy(1,0);return;}});
-  const hit=(b,i)=>{const on=!!(b[i]&&b[i].pressed),was=!!gpPrev[i];gpPrev[i]=on;return on&&!was;},held=(b,i)=>!!(b[i]&&b[i].pressed);
+  const est0={};const repT={};
   function poll(ts){
     if(dead||closing)return;
     try{const pads=navigator.getGamepads?navigator.getGamepads():null,gp=pads&&Array.from(pads).find(Boolean);
-      if(gp){const b=gp.buttons||[],ax=gp.axes||[];if(gpPrimero){gpPrimero=false;b.forEach((x,k)=>gpPrev[k]=!!(x&&x.pressed));}
-        const x=ax[0]||0,y=ax[1]||0,rep=ts>=gpNext;let m=false;
-        if(hit(b,14)||(rep&&(held(b,14)||x<-.55))){moveBy(-1,0);m=true}else if(hit(b,15)||(rep&&(held(b,15)||x>.55))){moveBy(1,0);m=true}
-        else if(hit(b,12)||(rep&&(held(b,12)||y<-.55))){moveBy(0,-1);m=true}else if(hit(b,13)||(rep&&(held(b,13)||y>.55))){moveBy(0,1);m=true}
-        if(m)gpNext=ts+170;else if(Math.abs(x)<.3&&Math.abs(y)<.3)gpNext=ts;
-        if(hit(b,0)||hit(b,9))activar();if(hit(b,1)||hit(b,8))salir();}
-      else gpPrev=[];}catch(_){}
+      if(gp){const b=gp.buttons||[],ax=gp.axes||[];const pul=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
+        const x=ax[0]||0,y=ax[1]||0;
+        const est={up:pul(12)||y<-DZ,down:pul(13)||y>DZ,left:pul(14)||x<-DZ,right:pul(15)||x>DZ,a:pul(0)||pul(9),b:pul(1)||pul(8)};
+        if(gpPrimero){gpPrimero=false;Object.assign(est0,est);}      // lo que ya estaba presionado al abrir no cuenta
+        else{
+          [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]].forEach(([k,dx,dy])=>{
+            if(!est[k])return;
+            if(!est0[k]){repT[k]=ts+REP0;mover(dx,dy);}else if(ts>=repT[k]){repT[k]=ts+REP;mover(dx,dy);}
+          });
+          if(est.a&&!est0.a)activar();if(est.b&&!est0.b)salir();
+          Object.assign(est0,est);
+        }}
+      else gpPrimero=true;}catch(_){}
     gpLoop=requestAnimationFrame(poll);
   }
   gpLoop=requestAnimationFrame(poll);
-  return {el,main,hud,node,btn,panel,focus,salir,
+  return {el,main,hud,node,btn,panel,focus,salir,celebrar:o2=>celebrar(el,o2),monedas:(ancla,n)=>monedas(el,ancla,n),
     vivo:()=>!dead&&!closing,
     cerrar(){dead=true;try{cancelAnimationFrame(gpLoop)}catch(_){}try{if(root.GP_PAUSA===gpPropio)root.GP_PAUSA=gpAntes}catch(_){}el.remove();}};
+}
+// ── Celebración de victoria (mismos recursos que la pantalla final de Nexotlan: confeti, letras que caen y sello) ──
+function celebrar(host,o={}){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='nxc';
+    const conf=document.createElement('div');conf.className='nxc-conf';
+    const cols=['#f5c842','#ff8c42','#36d6ff','#00ff9d','#cc55ff','#fff'];
+    for(let k=0;k<64;k++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=cols[k%6];c.style.animationDuration=(2+Math.random()*2.2)+'s';c.style.animationDelay=(Math.random()*.9)+'s';c.style.setProperty('--r',(Math.random()*2-1)*540+'deg');conf.appendChild(c);}
+    const h=document.createElement('div');h.className='nxc-h';
+    String(o.titulo||'¡VICTORIA!').split('').forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch===' '?'\u00a0':ch;sp.style.setProperty('--i',i);h.appendChild(sp);});
+    const sub=document.createElement('div');sub.className='nxc-sub';sub.textContent=o.sub||'';
+    const sello=document.createElement('div');sello.className='nxc-sello'+(o.perfecto?' oro':'');sello.innerHTML='<b></b><small></small>';sello.querySelector('b').textContent=o.sello||'★';sello.querySelector('small').textContent=o.selloTxt||'';
+    const rayos=document.createElement('div');rayos.className='nxc-rayos';
+    ov.append(rayos,conf,h,sub);if(o.sello||o.perfecto)ov.append(sello);
+    host.appendChild(ov);
+    try{root.GP?.vibrar?.(220,.6)}catch(_){}
+    let fin=false;const cerrar=()=>{if(fin)return;fin=true;ov.classList.add('sale');setTimeout(()=>{ov.remove();res()},380)};
+    ov.addEventListener('pointerdown',cerrar);setTimeout(cerrar,o.ms||2300);
+  });
+}
+// Monedas que saltan desde un elemento (la recompensa) hacia arriba.
+function monedas(host,ancla,n){
+  if(!ancla||!n)return;const hr=host.getBoundingClientRect(),ar=ancla.getBoundingClientRect();
+  const k=Math.min(14,Math.max(4,n));
+  for(let i=0;i<k;i++){const m=document.createElement('i');m.className='nxc-moneda';m.style.left=(ar.left-hr.left+ar.width*(.1+.8*Math.random()))+'px';m.style.top=(ar.top-hr.top+ar.height*.5)+'px';
+    m.style.setProperty('--dx',(Math.random()*160-80)+'px');m.style.animationDelay=(i*55)+'ms';host.appendChild(m);setTimeout(()=>m.remove(),1500+i*55);}
+  const t=document.createElement('b');t.className='nxc-mas';t.textContent='+'+n;t.style.left=(ar.left-hr.left+ar.width*.5)+'px';t.style.top=(ar.top-hr.top)+'px';host.appendChild(t);setTimeout(()=>t.remove(),1600);
 }
 // Precarga de imágenes: devuelve solo las que cargaron (las cartas sin imagen se descartan).
 function precargar(lista,limite,ms=6000){
@@ -61,5 +98,5 @@ function precargar(lista,limite,ms=6000){
     const terminar=()=>{if(!fin){fin=true;res(ok.slice(0,limite))}};setTimeout(terminar,ms);
     lista.forEach(c=>{const im=new Image();im.decoding='async';im.onload=()=>{ok.push(c);if(ok.length>=limite||--pend===0)terminar()};im.onerror=()=>{if(--pend===0)terminar()};im.src=c.img;});});
 }
-root.NXMarco={crear,precargar};
+root.NXMarco={crear,precargar,celebrar,monedas};
 })(typeof window!=='undefined'?window:globalThis);

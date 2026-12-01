@@ -1945,8 +1945,8 @@ body:has(#sTramo.on) .modal:not(#mPausa){backdrop-filter:none!important;-webkit-
 </style>
 <script src="nexotlan-logo.js" defer></script>
 <script src="iconos.js"></script>   <!-- íconos propios (assets/iconos/iconos.txt) -->
-<script src="social-ciudadela.js?v=447r12"></script>
-<script src="social-nexotlan.js?v=479"></script>
+<script src="social-ciudadela.js?v=480"></script>
+<script src="social-nexotlan.js?v=480"></script>
 <style>#sSocial{position:absolute;inset:0;background:#10132d;min-height:0}#sSocial .nx-social-bar{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px;background:#141024;color:#f5a623;font:600 14px Rajdhani,sans-serif}#sSocial .nx-social-bar button{border:1px solid #cc55ff;border-radius:6px;background:#29183b;color:white;padding:4px 8px;font:600 13px Rajdhani,sans-serif;white-space:nowrap}#nxSocialMetrica{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#nxSocialFrame{display:block;flex:1;min-height:0;width:100%;border:0}
 #sMenu .mn-ops{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#cc55ff transparent}</style>
 </head>
@@ -4216,6 +4216,79 @@ $('fX').onclick = cerrarFicha;
 // ════════════════ DIÁLOGOS ════════════════
 let DLG = null;
 const paginas = t => String(t || '').split('|').map(x => x.trim()).filter(Boolean);
+// ── v480 · VOZ DE LOS DIÁLOGOS ──────────────────────────────────────────────────────────────────────────────
+// Un punto del mapa puede traer una pista de voz por diálogo (en su bloque de mapa.txt):
+//   voz_entrada / voz_victoria / voz_derrota / voz_revancha            (forma normal)
+//   fase2_voz_entrada / fase2_voz_victoria / fase2_voz_derrota / fase2_voz_revancha   (2ª forma de un jefe)
+// El texto se escribe al ritmo de la voz: se analizan los silencios del audio para saber dónde empieza y termina
+// cada página (separadas con | en el texto). Si la voz pasa a la siguiente página, la página avanza sola; si tocas
+// para avanzar antes, la voz salta a esa página. Mientras habla, la música baja. Sin voz, todo funciona como antes.
+const NX_VOZ_CAMPOS = ['entrada', 'revancha', 'victoria', 'derrota', 'dialogo', 'dialogo2'];      // dialogo/dialogo2: personajes tipo héroe
+const _vozBuf = {};
+function vozDeDialogo(p, texto) {
+  if (!p) return null;
+  const t = String(texto || '').trim(), norm = x => paginas(x).join('|');
+  for (const pre of ['fase2_', '']) for (const c of NX_VOZ_CAMPOS) {
+    const tx = String(p[pre + c] || '').trim(), v = String(p[pre + 'voz_' + c] || '').trim();
+    if (!tx || !v || /^no$/i.test(v)) continue;
+    const a = norm(tx), b = norm(t); if (b === a || b.startsWith(a + '|')) return { u: v, n: paginas(tx).length };      // también si el texto trae páginas extra al final (esas van sin voz)
+  }
+  return null;
+}
+function vozCargar(u) {
+  if (_vozBuf[u]) return _vozBuf[u];
+  const c = _ctxM = _ctxM || new (window.AudioContext || window.webkitAudioContext)();
+  return _vozBuf[u] = fetch(new URL(u, location.href).href).then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(b => new Promise((ok, mal) => c.decodeAudioData(b, ok, mal))).catch(e => { console.warn('Voz no disponible:', u, e); delete _vozBuf[u]; return null; });
+}
+// Tramos de voz por página: [inicio, fin] en segundos, buscando las pausas que mejor caen donde se espera cada corte.
+function vozTramos(buf, pags) {
+  const d = buf.getChannelData(0), sr = buf.sampleRate, fr = Math.round(sr * .02), n = Math.floor(d.length / fr), db = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * fr; j < (i + 1) * fr; j++) s += d[j] * d[j]; db[i] = 10 * Math.log10(s / fr + 1e-12); }
+  const ord = Array.from(db).sort((a, b) => a - b), thr = ord[Math.floor(n * .9)] - 18;      // umbral relativo: sirve con o sin eco/reverberación
+  const voz = Array.from(db, x => x > thr);
+  for (let i = 1; i < n - 1; i++) if (!voz[i]) { let k = i; while (k < n && !voz[k]) k++; if (k - i <= 4 && i > 0 && k < n) for (let j = i; j < k; j++) voz[j] = true; i = k; }      // tapa huecos < 100 ms
+  const segs = []; for (let i = 0; i < n; i++) if (voz[i]) { const a = i; while (i < n && voz[i]) i++; segs.push([a * .02, i * .02]); }
+  if (!segs.length) return pags.map(() => [0, buf.duration]);
+  const ini = segs[0][0], fin = segs[segs.length - 1][1], largo = Math.max(.1, fin - ini);
+  const huecos = []; for (let i = 1; i < segs.length; i++) huecos.push({ a: segs[i - 1][1], b: segs[i][0] });
+  const lens = pags.map(t => t.length), tot = lens.reduce((x, y) => x + y, 0) || 1;
+  const cortes = []; let acum = 0, desde = 0;
+  for (let j = 0; j < pags.length - 1; j++) {
+    acum += lens[j]; const esp = ini + largo * acum / tot; let mejor = -1, pm = 0;
+    for (let h = desde; h < huecos.length - (pags.length - 2 - j); h++) {
+      const g = huecos[h], m = (g.a + g.b) / 2, sc = (g.b - g.a) * Math.exp(-Math.pow((m - esp) / (largo * .18), 2));
+      if (sc > pm) { pm = sc; mejor = h; }
+    }
+    if (mejor < 0) { cortes.push({ a: esp, b: esp }); continue; }
+    cortes.push(huecos[mejor]); desde = mejor + 1;
+  }
+  const tr = []; let a = ini;
+  for (let j = 0; j < pags.length; j++) { const b = j < cortes.length ? cortes[j].a : fin; tr.push([a, Math.max(a + .05, b)]); if (j < cortes.length) a = cortes[j].b; }
+  return tr;
+}
+function vozReproducir(V, desde) {
+  try { if (V.src) { V.src.onended = null; V.src.stop(); } } catch (e) {}
+  const c = _ctxM; if (c.state === 'suspended') c.resume();
+  const src = c.createBufferSource(); src.buffer = V.buf; src.connect(V.g); src.start(0, Math.max(0, Math.min(V.buf.duration - .01, desde)));
+  V.src = src; V.t0 = c.currentTime - desde; src.onended = () => { if (V.src === src) { V.fin = true; vozMusica(false); } };
+  V.fin = false; vozMusica(true);
+}
+const vozTiempo = V => V.fin ? 1e9 : _ctxM.currentTime - V.t0;
+function vozMusica(baja) {      // la música baja mientras habla y regresa al terminar
+  try { const a = $('aud'), base = .55 * (window.NX_OPC ? NX_OPC.mus : 1); a.volume = baja ? base * .35 : base; } catch (e) {}
+}
+function vozParar(V) {
+  if (!V) return; V.parado = true;
+  try { const c = _ctxM, g = V.g.gain; g.setTargetAtTime(0, c.currentTime, .06); const s = V.src; setTimeout(() => { try { s && s.stop(); } catch (e) {} }, 300); } catch (e) {}
+  vozMusica(false);
+}
+async function vozPreparar(p, texto, pags) {
+  const m = MUTE ? null : vozDeDialogo(p, texto); if (!m) return null;
+  const buf = await conTope(vozCargar(m.u), 2500); if (!buf) return null;      // si tarda, el diálogo sigue sin voz
+  const c = _ctxM, g = c.createGain(); g.gain.value = Math.max(0, Math.min(1.5, +(CFG.volumen_voz ?? 1) || 1)); g.connect(c.destination);
+  return { buf, g, tr: vozTramos(buf, pags.slice(0, m.n)) };
+}
 async function dialogo(p, texto, ops) {
   quitarCarga(); await esperaCarga();
   const pags = paginas(texto); if (!pags.length) pags.push('…');
@@ -4231,18 +4304,32 @@ async function dialogo(p, texto, ops) {
   $('dlg').classList.add('on');
   // Música propia al hablar con este personaje (musica_dialogo); al cerrar regresa la que sonaba
   const previa = _mus; if (p.musica_dialogo) musica(p.musica_dialogo);
-  return new Promise(res => { DLG = { pags, i: 0, ops: ops || [], res: i => { if (p.musica_dialogo && i !== 0) musica(previa || CFG.musica); res(i); }, esc: 0 }; mostrarPagina(); });
+  const voz = await vozPreparar(p, texto, pags).catch(() => null);      // v480 · voz del diálogo (si el punto la trae)
+  return new Promise(res => { DLG = { pags, i: 0, ops: ops || [], res: i => { if (p.musica_dialogo && i !== 0) musica(previa || CFG.musica); res(i); }, esc: 0, voz }; if (voz) vozReproducir(voz, voz.tr[0][0]); mostrarPagina(); });
 }
 function mostrarPagina() {
   const D = DLG; if (!D) return;
   const txt = D.pags[D.i], el = $('dTxt'); el.textContent = '';
   $('dOps').innerHTML = ''; $('dSig').style.display = 'none';
   clearInterval(D.tm); let k = 0; D.esc = 1;
+  const V = D.voz, tr = V && V.tr[D.i];
+  if (tr) {      // v480 · el texto avanza al ritmo de la voz
+    if (!V.fin && vozTiempo(V) < tr[0] - .15) vozReproducir(V, tr[0]);      // avanzaste antes: la voz salta a esta página
+    D.tm = setInterval(() => {
+      if (DLG !== D) return clearInterval(D.tm);
+      const t = vozTiempo(V), f = Math.max(0, Math.min(1, (t - tr[0]) / Math.max(.1, tr[1] - tr[0])));
+      el.textContent = txt.slice(0, Math.ceil(txt.length * f)); if (f >= 1) finEscritura();
+    }, 30);
+    return;
+  }
   D.tm = setInterval(() => { k += 2; el.textContent = txt.slice(0, k); if (k >= txt.length) finEscritura(); }, 18);
 }
 function finEscritura() {
   const D = DLG; if (!D) return; clearInterval(D.tm); D.esc = 0; $('dTxt').textContent = D.pags[D.i];
   const ult = D.i >= D.pags.length - 1;
+  // v480 · con voz: cuando la voz llega a la siguiente página, esta avanza sola (si no tocas antes)
+  const V = D.voz, sig = V && !ult && V.tr[D.i + 1];
+  if (sig) { const i0 = D.i; D.tm = setInterval(() => { if (DLG !== D || D.i !== i0) return clearInterval(D.tm); if (!V.fin && vozTiempo(V) >= sig[0] - .05) { clearInterval(D.tm); D.i++; mostrarPagina(); } }, 60); }
   if (ult && D.ops.length) {
     $('dOps').innerHTML = D.ops.map((o, i) => `<button class="bt ${o[1] || ''}" data-i="${i}">${o[0]}</button>`).join('');
     $('dOps').querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); cerrarDialogo(+b.dataset.i); });
@@ -4252,10 +4339,10 @@ function finEscritura() {
 function avanzarDialogo() {
   const D = DLG; if (!D) return;
   if (D.esc) { finEscritura(); return; }
-  if (D.i < D.pags.length - 1) { D.i++; mostrarPagina(); return; }
+  if (D.i < D.pags.length - 1) { clearInterval(D.tm); D.i++; mostrarPagina(); return; }
   if (!D.ops.length) cerrarDialogo(-1);
 }
-function cerrarDialogo(i) { const D = DLG; if (!D) return; clearInterval(D.tm); DLG = null; $('dlg').classList.remove('on'); D.res(i); }
+function cerrarDialogo(i) { const D = DLG; if (!D) return; clearInterval(D.tm); DLG = null; vozParar(D.voz); $('dlg').classList.remove('on'); D.res(i); }
 $('dlg').addEventListener('click', e => { if (e.target.closest('.d-ops')) return; avanzarDialogo(); });
 document.addEventListener('keydown', e => {
   if (DLG && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); avanzarDialogo(); }

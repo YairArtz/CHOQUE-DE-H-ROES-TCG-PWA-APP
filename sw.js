@@ -1,6 +1,6 @@
 // NEXOTLÁN v467 · base SW v447 conservada; comentarios de cabecera normalizados.
 try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servidores (config.js)
-const CACHE_NAME    = 'chh-tcg-v468';
+const CACHE_NAME    = 'chh-tcg-v469';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -42,9 +42,9 @@ const CACHE_WARM = [
 ];
 const CACHE_SIM = [
 './social-ciudadela.js?v=447r12',
-'./social-nexotlan.js?v=466r19b',
-'./social/index-r19b.html?v=466r19b',
-'./social/loader-r19b.js?v=466r19b',
+'./social-nexotlan.js?v=469r20a',
+'./social/index-r20a.html?v=469r20a',
+'./social/loader-r20a.js?v=469r20a',
 './social/academia/servicio-r19.js?v=466r19b',
 './social/academia/academia-r19.js?v=466r19b',
 './social/academia/academia-r19.css?v=466r19b',
@@ -168,7 +168,7 @@ try {
  const tag=(NX_DISTRICT_CORE.join(' ').match(/loader-(r[0-9]+[a-z0-9]*)\.js/i)||[])[1]||'';      // versión vigente (sale sola de la lista de arriba)
  for (const nombre of [CACHE_NAME, CACHE_DYNAMIC]) { const c=await caches.open(nombre);
   for (const rq of await c.keys()) { const pa=new URL(rq.url).pathname;
-   if (/\/social\/(?:index|loader)(?:-r[0-9]+[a-z0-9]*)?\.(?:pck|html|js)$/i.test(pa) && !vivos.has(pa) && !(tag && pa.toLowerCase().includes('-'+tag.toLowerCase()+'.'))) await c.delete(rq); } }
+   if (/\/social\/(?:index|loader|recursos)(?:-r[0-9]+[a-z0-9]*)?\.(?:pck|html|js)$/i.test(pa) && !vivos.has(pa) && !(tag && pa.toLowerCase().includes('-'+tag.toLowerCase()+'.'))) await c.delete(rq); } }
 } catch (e) {}
 await self.clients.claim();
 })());
@@ -200,7 +200,7 @@ if (/\/social\/academia\/(?:servicio-r19\.js|academia-r19\.(?:js|css)|preguntas-
 if (/\/social\/academia\/cards\/poster_[1-6]\.jpg$/i.test(path)) {
  event.respondWith(nxDistrictExact(event,req.url));return;
 }
-if (/\/social\/(?:index-r[0-9]+[a-z0-9]*\.(?:html|pck)|loader-r[0-9]+[a-z0-9]*\.js)$/i.test(path)) {
+if (/\/social\/(?:index-r[0-9]+[a-z0-9]*\.(?:html|pck)|loader-r[0-9]+[a-z0-9]*\.js|recursos-r[0-9]+[a-z0-9]*\.pck)$/i.test(path)) {      // v469 · + paquete de recursos (fijo por versión, sin revalidar)
  event.respondWith(nxDistrictExact(event,req.url));return;
 }
 if (/\.(mp3|m4a|ogg|wav)$/i.test(path)) {
@@ -601,9 +601,9 @@ return new Response(buf.slice(start, end + 1), { status: 206, headers: {
 
 // v467: versioned district files are immutable and never served from another version.
 const NX_DISTRICT_CORE=[
-'./social-nexotlan.js?v=466r19b',
-'./social/index-r19b.html?v=466r19b',
-'./social/loader-r19b.js?v=466r19b',
+'./social-nexotlan.js?v=469r20a',
+'./social/index-r20a.html?v=469r20a',
+'./social/loader-r20a.js?v=469r20a',
 './social/academia/servicio-r19.js?v=466r19b',
 './social/academia/academia-r19.js?v=466r19b',
 './social/academia/academia-r19.css?v=466r19b',

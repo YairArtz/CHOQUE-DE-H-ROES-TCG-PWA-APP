@@ -1,7 +1,7 @@
-/* NEXOTLÁN 472a · Academia del Distrito. Interfaz rediseñada (línea Nexotlan) con un solo cursor.
+/* NEXOTLÁN 475a (antes 472a) · Academia del Distrito. Interfaz rediseñada (línea Nexotlan) con un solo cursor.
    VERSION sigue siendo 466r19b: es la versión del banco de preguntas (preguntas-r19.json). */
 (function(root){'use strict';
-const VERSION='466r19b', UI='472a', NUM=5, PREMIOS=[0,2,4,7,10,15];
+const VERSION='466r19b', UI='475a', NUM=5, PREMIOS=[0,2,4,7,10,15];
 // Una carta de cada tipo (miniaturas del repositorio). Sector y Arena son horizontales.
 const CARTAS=[
  {tipo:'PERSONAJE',img:'cartas/crisis_dimensional_040.jpg'},
@@ -60,18 +60,70 @@ function montar(host,bank,api){
   function pips(actual,res){const w=node('div','nxac-pips');for(let k=0;k<NUM;k++){const d=node('i','');if(res&&res[k]!==undefined)d.className=res[k]?'ok':'mal';else if(k===actual)d.className='cur';w.append(d);}return w;}
   let resultados=[];
 
+  function modo(titulo,sub,premio,fn,gold){
+    const b=node('button','nxac-modo'+(gold?' gold':''));b.type='button';b.append(node('b','',titulo),node('span','',sub),node('em','',premio));b.addEventListener('click',fn);return b;
+  }
   function inicio(){
     questions=[];i=score=0;done=false;resultados=[];
     const p=panel('nxac-intro');
     const izq=node('div','nxac-col'),der=node('div','nxac-col');
     izq.append(abanico());
-    const disponible=api.estado();
-    der.append(node('div','nxac-badge','ENTRENAMIENTO DEL NEXOTL'),node('h2','','Prueba de conocimiento'),node('p','nxac-lead','Pon a prueba tu dominio del reglamento oficial: cinco preguntas, sin límite de tiempo.'),metricas());
-    const info=node('div','nxac-info'+(disponible?'':' practica'));
-    info.append(node('strong','',disponible?'RECOMPENSA DIARIA DISPONIBLE':'MODO PRÁCTICA'),node('p','',disponible?'Hasta 15 monedas según tus aciertos. Un resultado premiado por día y partida.':'Ya reclamaste el premio de hoy. Puedes seguir entrenando sin monedas.'));
-    der.append(info);
-    const b=btn(disponible?'INICIAR PRUEBA':'PRACTICAR',iniciar,true);der.append(b);
-    p.append(izq,der);focus(b);
+    const disponible=api.estado(),ojo=!!(api.ojoDisponible&&api.ojoDisponible());
+    der.append(node('div','nxac-badge','ENTRENAMIENTO DEL NEXOTL'),node('h2','','Elige tu prueba'),node('p','nxac-lead','Dos pruebas diarias con premio. Las repeticiones son práctica y cuentan para tus títulos.'));
+    const m=node('div','nxac-modos');
+    const a=modo('REGLAMENTO','5 preguntas sobre las reglas oficiales',disponible?'Hasta 15 monedas':'Práctica',iniciar,true);
+    m.append(a);
+    if(api.cartas)m.append(modo('OJO DE NEXOTL','Reconoce 5 cartas por un fragmento de su ilustración',ojo?'Hasta 10 monedas':'Práctica',ojoIniciar,false));
+    der.append(m);
+    p.append(izq,der);focus(a);
+  }
+  // ── OJO DE NEXOTL: identificar la carta por un fragmento de su ilustración ──
+  let ojoRondas=[],ojoI=0,ojoAciertos=0,ojoRacha=0,ojoMejor=0;
+  function cargarImg(src){return new Promise(r=>{const im=new Image();let ok=false;im.onload=()=>{ok=true;r(true)};im.onerror=()=>r(false);setTimeout(()=>{if(!ok)r(false)},5000);im.src=src;});}
+  async function ojoIniciar(){
+    if(dead||closing)return;
+    const p=panel();p.append(node('p','','Preparando las cartas…'));
+    const pool=api.cartas(40)||[];
+    const objetivos=[];
+    for(const c of pool){if(objetivos.length>=NUM)break;if(await cargarImg(c.img))objetivos.push(c);if(dead||closing)return;}
+    if(objetivos.length<NUM){p.replaceChildren(node('p','','No se pudieron cargar las ilustraciones. Revisa tu conexión.'),btn('VOLVER',inicio,true));focus(p.querySelector('button'));return}
+    ojoRondas=objetivos.map(c=>{
+      const mismos=pool.filter(x=>x.nombre!==c.nombre&&x.tipo===c.tipo),otros=pool.filter(x=>x.nombre!==c.nombre&&x.tipo!==c.tipo);
+      const dis=[...mismos,...otros].slice(0,3).map(x=>x.nombre);
+      const ops=[c.nombre,...dis];for(let k=ops.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[ops[k],ops[j]]=[ops[j],ops[k]];}
+      return {c,ops,x:20+Math.random()*60,y:24+Math.random()*20};
+    });
+    ojoI=0;ojoAciertos=0;ojoRacha=0;ojoMejor=0;resultados=[];ojoRonda();
+  }
+  function ojoRonda(){
+    answered=false;
+    const r=ojoRondas[ojoI],p=panel('nxac-q nxac-ojo');
+    const top=node('div','nxac-progress');top.append(node('span','nxac-num',`CARTA ${ojoI+1}`),pips(ojoI,resultados),node('span','nxac-acc',`RACHA ${ojoRacha}`));
+    const zona=node('div','nxac-ojo-zona');
+    const frag=node('div','nxac-frag');frag.style.backgroundImage=`url("${r.c.img}")`;frag.style.backgroundPosition=`${r.x}% ${r.y}%`;
+    const lado=node('div','nxac-col');
+    lado.append(node('h2','nxac-question','¿De qué carta es este fragmento?'));
+    const choices=node('div','nxac-choices uno');const feedback=node('div','nxac-feedback');
+    r.ops.forEach((o,j)=>{const b=node('button','nxac-op');b.type='button';b.append(node('b','nxac-letra','ABCD'[j]),node('span','',o));
+      b.addEventListener('click',()=>{if(dead||answered||closing)return;answered=true;const ok=o===r.c.nombre;
+        if(ok){ojoAciertos++;ojoRacha++;ojoMejor=Math.max(ojoMejor,ojoRacha)}else ojoRacha=0;resultados[ojoI]=ok;
+        Array.from(choices.children).forEach((x,k)=>{x.disabled=true;if(r.ops[k]===r.c.nombre)x.classList.add('ok');else if(j===k)x.classList.add('mal');else x.classList.add('off')});
+        frag.classList.add('revelada');
+        top.replaceChildren(node('span','nxac-num',`CARTA ${ojoI+1}`),pips(-1,resultados),node('span','nxac-acc',`RACHA ${ojoRacha}`));
+        feedback.className='nxac-feedback '+(ok?'ok':'mal');feedback.replaceChildren(node('strong','',ok?'¡CORRECTO!':'NO ERA ESA'),node('p','',r.c.nombre));
+        const n=btn(ojoI===NUM-1?'VER RESULTADO':'SIGUIENTE',()=>{if(dead||closing||!answered)return;if(++ojoI===NUM)ojoResultado();else ojoRonda();},true);n.classList.add('nxac-sig');feedback.append(n);focus(n);});
+      choices.append(b);});
+    lado.append(choices,feedback);zona.append(frag,lado);p.append(top,zona);focus(choices.firstChild);
+  }
+  async function ojoResultado(){
+    done=true;
+    const p=panel('nxac-res');
+    const izq=node('div','nxac-col nxac-score-box'),der=node('div','nxac-col');
+    izq.append(node('div','nxac-badge','OJO DE NEXOTL'),node('div','nxac-score',`${ojoAciertos}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',`Mejor racha: ${ojoMejor}`));
+    const status=node('div','nxac-info','Guardando resultado…');der.append(node('div','nxac-badge','RECOMPENSA'),status);p.append(izq,der);
+    let r;try{r=await api.finalizarOjo(ojoAciertos,ojoMejor)}catch(_){r={ok:false,txt:'No se pudo guardar el resultado.'}}if(dead||closing)return;
+    status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');
+    const actions=node('div','nxac-actions');actions.append(btn('VOLVER AL DISTRITO',salir,true),btn('OTRA RONDA',ojoIniciar));der.append(actions);focus(actions.firstChild);
   }
   function iniciar(){if(dead||closing)return;questions=sesion(bank);startingDay=fecha();eligible=api.estado();score=i=0;done=false;resultados=[];mostrar();}
   function mostrar(){

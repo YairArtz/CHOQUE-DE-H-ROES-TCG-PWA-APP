@@ -59,8 +59,8 @@ async function nxSocialAbrir(pos=null){
  }catch(e){toast('🔒 Distrito Convergente: '+String(e?.message||e).slice(0,130));return}finally{NX_SOCIAL_AUTORIZANDO=false;if(btn)btn.disabled=false}
  nxSocialCerrar(true);NX_SOCIAL_ACCESO=acceso;nxActCargar().catch(()=>{});NX_R14_PARTIDA=S;NX_R14_SLOT=SLOT;if(!pos){NX_CIUD_METRICAS=[];NX_CIUD_TRANSICIONES=[];}NX_CIUD_PAUSA_T=-Infinity;try{window.nxPaso?.("__pre");nxSocialPrecargarVoces()}catch(e){};musica("assets/nexotlan/musica/atrio.mp3");nxSocialInicioCarga('inicio');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();
  const f=document.getElementById('nxSocialFrame'),m=document.getElementById('nxSocialMetrica');m.textContent='Cargando…';
- NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||'Nexotl').slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
- f.src='social/index-r20h.html?v=476r20h';nxSocialCrearPausa();
+ NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
+ f.src='social/index-r20j.html?v=479r20j';nxSocialCrearPausa();
 }
 let NX_CIUD_RETORNO=null,NX_CIUD_VOLVER_ORIGINAL=null,NX_CIUD_SERVICIO=null,NX_CIUD_SUSPENDIDO=false,NX_CIUD_CARGA=null;
 const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -68,7 +68,9 @@ const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
 function nxSocialVeloSeguro(){if(NX_CIUD_CARGA)return;const v=document.getElementById('nxCiudadVelo');if(v&&v.style.display!=='none'){v.style.display='none';v.style.opacity='0';v.style.pointerEvents='none'}}
 function nxSocialVelo(){
  let v=document.getElementById('nxCiudadVelo');if(v)return v;
- v=document.createElement('div');v.id='nxCiudadVelo';v.setAttribute('aria-hidden','true');v.style.cssText='position:absolute;inset:0;z-index:189;background:#000;opacity:0;display:none;pointer-events:none;transition:opacity .32s ease';document.getElementById('stage').appendChild(v);return v;
+ v=document.createElement('div');v.id='nxCiudadVelo';v.setAttribute('aria-hidden','true');v.style.cssText='position:absolute;inset:0;z-index:189;background:#000;opacity:0;display:none;pointer-events:none;transition:opacity .32s ease';v.innerHTML='<b class="nx-velo-tx">CARGANDO<i></i></b>';document.getElementById('stage').appendChild(v);
+ if(!document.getElementById('nxVeloEstilo')){const st=document.createElement('style');st.id='nxVeloEstilo';st.textContent='#nxCiudadVelo .nx-velo-tx{display:none;position:absolute;right:calc(4 * var(--uw,1vw));bottom:calc(5 * var(--uh,1vh));font:700 clamp(11px,calc(2.2 * var(--uh,1vh)),16px) Orbitron,monospace;letter-spacing:.22em;color:#ffd166}#nxCiudadVelo.ligera .nx-velo-tx{display:block}#nxCiudadVelo .nx-velo-tx i{display:inline-block;width:1.4em;text-align:left}#nxCiudadVelo .nx-velo-tx i::after{content:"";animation:nxVeloPts 1.2s steps(4) infinite}@keyframes nxVeloPts{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}';document.head.appendChild(st)}
+ return v;
 }
 function nxSocialInicioCarga(fase){
  nxSocialCancelarCarga();const v=nxSocialVelo();v.style.transition='none';v.style.display='block';v.style.opacity='1';v.style.pointerEvents='auto';void v.offsetWidth;
@@ -76,14 +78,17 @@ function nxSocialInicioCarga(fase){
 }
 // R18b: source-checked diagnostic stages from the current authorized iframe.
 window.addEventListener('message',e=>{const c=NX_CIUD_CARGA;const f=document.getElementById('nxSocialFrame');const m=e.data?.m;if(!c||c.terminando||!NX_CIUD_SESSION||!f||e.source!==f.contentWindow||e.origin!==location.origin||e.data?.nxSocial!==1||e.data?.dir!=='frame'||m?.tipo!=='carga_fase'||m.fase!==c.fase)return;const fases=['modelos y voces','motor y PCK','vestuario','recursos de escena','vista inicial'];if(fases.includes(m.etapa)){c.etapa=m.etapa;const l=document.getElementById('nxSocialMetrica');if(l)l.textContent='Cargando · '+m.etapa;}});
-function nxSocialMostrarCarga(){try{mostrarCarga(500)}catch(e){console.warn('Ciudadela: carga oficial no disponible',e)}}
+// v479 · Las actividades del Distrito (Academia, Taberna, Taller) entran y salen con un fundido ligero: sin consejo ni
+// "TOCA PARA CONTINUAR" (la escena sigue cargada, no hay nada que esperar).
+function nxSocialCargaLigera(c){if(!c)return;c.ligera=true;const v=nxSocialVelo();v.classList.add('ligera');}
+function nxSocialMostrarCarga(){if(NX_CIUD_CARGA?.ligera)return;try{mostrarCarga(500)}catch(e){console.warn('Ciudadela: carga oficial no disponible',e)}}
 function nxSocialCancelarCarga(){
- if(NX_CIUD_CARGA)clearTimeout(NX_CIUD_CARGA.timer);NX_CIUD_CARGA=null;const v=document.getElementById('nxCiudadVelo');if(v){v.style.display='none';v.style.pointerEvents='none';v.style.opacity='0'}
+ if(NX_CIUD_CARGA)clearTimeout(NX_CIUD_CARGA.timer);NX_CIUD_CARGA=null;const v=document.getElementById('nxCiudadVelo');if(v){v.style.display='none';v.style.pointerEvents='none';v.style.opacity='0';v.classList.remove('ligera')}
 }
 function nxSocialErrorCarga(msg){if(!NX_CIUD_CARGA)return;if(NX_CIUD_CARGA.fase==='inicio')msg=String(msg)+' · Reintenta la v471.';if(NX_CIUD_CARGA.fase==='arena'&&NX_CIUD_AR_PARTIDA){const a=NX_CIUD_AR_PARTIDA;a.ctx.abort(String(msg));if(NX_CIUD_AR_PARTIDA===a)nxSocialCancelarArena(msg);return;}NX_CIUD_TRANSICIONES.push({fase:NX_CIUD_CARGA.fase,ms_total:performance.now()-NX_CIUD_CARGA.inicio,error:String(msg)});nxSocialCerrar(true);try{quitarCarga(true)}catch(e){};abrirMenu();toast('⚠ Distrito Convergente: '+String(msg).slice(0,150))}
 async function nxSocialTerminarCarga(revelar){
  const c=NX_CIUD_CARGA;if(!c||c.terminando)return;c.terminando=true;clearTimeout(c.timer);c.preparacion=performance.now()-c.inicio;
- try{quitarCarga();await esperaCarga()}catch(e){};await nxSocialEspera(460);if(NX_CIUD_CARGA!==c)return;
+ if(!c.ligera){try{quitarCarga();await esperaCarga()}catch(e){};await nxSocialEspera(460)}else await nxSocialEspera(120);if(NX_CIUD_CARGA!==c)return;
  const v=nxSocialVelo();v.style.transition='opacity .32s ease';v.style.opacity='0';await nxSocialEspera(350);if(NX_CIUD_CARGA!==c)return;
  NX_CIUD_TRANSICIONES.push({fase:c.fase,ms_preparacion:c.preparacion,ms_total:performance.now()-c.inicio,fecha:new Date().toISOString()});nxSocialCancelarCarga();if(revelar){NX_CIUD_SESSION?.send({tipo:'visual_revelada'});nxSocialFocus();}
 }
@@ -91,8 +96,9 @@ function nxSocialRegreso(){
  if(!NX_CIUD_RETORNO||!NX_CIUD_SESSION)return;
  window.nxAcademiaCerrar?.();window.nxActCerrar?.();
  const orig=NX_CIUD_VOLVER_ORIGINAL;NX_CIUD_VOLVER_ORIGINAL=null;if(orig)window.volver=orig;
- NX_CIUD_RETORNO=null;NX_CIUD_SERVICIO=null;NX_CIUD_SUSPENDIDO=false;nxSocialInicioCarga('retorno');musica('assets/nexotlan/musica/atrio.mp3');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();VOLVER='sSocial';
- NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||'Nexotl').slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
+ const ligera=['academia','taberna','atelier'].includes(NX_CIUD_SERVICIO);
+ NX_CIUD_RETORNO=null;NX_CIUD_SERVICIO=null;NX_CIUD_SUSPENDIDO=false;const cr=nxSocialInicioCarga('retorno');if(ligera)nxSocialCargaLigera(cr);musica('assets/nexotlan/musica/atrio.mp3');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();VOLVER='sSocial';
+ NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
 }
 async function nxSocialServicio(id,m={}){
  if(id.startsWith('r14_')){nxR14Cobrar(id,m);return}
@@ -121,7 +127,7 @@ async function nxSocialServicio(id,m={}){
 
 }
 function nxSocialDescargarMetricas(){
- const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v477-r20h',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v479-r20j',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 addEventListener('pagehide',()=>nxSocialCerrar(true));
 
@@ -133,7 +139,7 @@ function nxSocialFocus(){const f=document.getElementById('nxSocialFrame');try{f.
 function nxSocialSon(k){try{window.nxUiSon?.(k)}catch(e){}}
 function nxSocialVib(ms=35,f=.25){try{if(!window.NX_OPC||NX_OPC.vib)window.GP?.vibrar?.(ms,f)}catch(e){}}
 function nxSocialOpciones(){if(!NX_CIUD_SESSION)return;NX_CIUD_SESSION.send({tipo:'camara',zoom:OPC.cam});NX_CIUD_SESSION.send({tipo:'texto',escala:OPC.txt});}
-function nxSocialHud(){NX_CIUD_SESSION?.send({tipo:'hud',nombre:String(S.nombre||'Nexotl').slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo()})}
+function nxSocialHud(){NX_CIUD_SESSION?.send({tipo:'hud',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo()})}
 function nxSocialPausaEstado(m){if(!NX_CIUD_PAUSA||![m.x,m.y,m.z,m.rot].every(Number.isFinite))return;NX_PAUSA_POS={x:m.x,y:m.y,z:m.z,rot:m.rot};if(MP?.tab==='mapa')nxSocialDibujarMapa()}
 function nxSocialCrearPausa(){
  if(NX_PAUSA_INSTALADA)return;NX_PAUSA_INSTALADA=true;
@@ -250,7 +256,7 @@ function nxSocialCancelarArena(motivo){
  if(!NX_CIUD_AR_PARTIDA)return;
  nxSocialDesmontarArena();if(!NX_CIUD_SESSION)return;
  nxSocialInicioCarga('retorno');nxSocialMostrarCarga();musica('assets/nexotlan/musica/atrio.mp3');nxSocialCederControl();
- NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||'Nexotl').slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
+ NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
  if(motivo)toast(String(motivo).slice(0,100));
 }
 async function nxSocialPartidaArena(ctx){
@@ -267,11 +273,11 @@ async function nxSocialPartidaArena(ctx){
   frame.src='online.html';document.getElementById('stage').appendChild(frame);
   const doc=()=>frame.contentDocument,w=()=>frame.contentWindow,el=id=>doc()?.getElementById(id);
   await esperar(()=>w()?.ONLINE&&el('onCrear')&&el('onUnir'));NX_CIUD_TRANSICIONES.push({fase:'arena_online_cargado',ms_total:performance.now()-c.inicio,rol:ctx.rol});
-  el('onNombre').value=(String(S.nombre||'Nexotl').trim()||'Nexotl').slice(0,18);
+  el('onNombre').value=(String(S.nombre||'Héroe').trim()||'Héroe').slice(0,18);
   if(ctx.rol==='host'){
    el('onCrear').click();const code=await esperar(()=>w().ONLINE.rol==='host'&&/^[A-Z0-9]{5}$/.test(w().ONLINE.code||'')&&el('onSalaCod')?.textContent===w().ONLINE.code?w().ONLINE.code:null);
    await ctx.publish(code);await esperar(()=>w().ONLINE.rivalOnline&&w().ONLINE.rivalNombre===ctx.rival&&el('onJugar')&&el('onJugar').style.display!=='none');
-   if(!ctx.valid())throw Error('El otro Nexotl salió de la Arena');el('onJugar').click();
+   if(!ctx.valid())throw Error('El otro jugador salió de la Arena');el('onJugar').click();
   }else{
    el('onCode').value=ctx.codigo;el('onUnir').click();
   }
@@ -284,11 +290,11 @@ async function nxSocialPartidaArena(ctx){
 // para que cualquier actividad (incluida la Arena) cuente para los encargos del día.
 let NX_ACT_PROMESA=null;
 function nxActCargar(){if(window.nxActRegistrar)return Promise.resolve();if(NX_ACT_PROMESA)return NX_ACT_PROMESA;
- NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r22.js?v=476b';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+ NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r22.js?v=479b';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
 function nxActEvento(ev,datos){nxActCargar().then(()=>window.nxActRegistrar?.(ev,datos)).catch(e=>console.warn('Encargos',e))}
 async function nxActServicio(id,m){if(!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;try{await nxActCargar();if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxActAbrir(id,m);}catch(e){console.warn('Actividad',e);if(NX_CIUD_SESSION===ses)toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
 function nxActTitulo(){return String(S?.distrito_act?.titulo_nombre||'').slice(0,32)}
 
 // R19: load the Academy adapter only on interaction.
 let NX_ACADEMIA_IMPORTANDO=false;
-async function nxAcademiaServicio(m){if(NX_ACADEMIA_IMPORTANDO||!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;NX_ACADEMIA_IMPORTANDO=true;try{if(typeof window.nxAcademiaAbrir!=='function'){await new Promise((resolve,reject)=>{const sc=document.createElement('script');let timer;const fin=err=>{clearTimeout(timer);sc.onload=sc.onerror=null;if(err){sc.remove();reject(err)}else resolve()};sc.src='social/academia/servicio-r19.js?v=472a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));timer=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)})}if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxAcademiaAbrir(m);}catch(e){console.warn('Academia',e);if(NX_CIUD_SESSION===ses)toast('Academia no disponible. Intenta nuevamente.');}finally{NX_ACADEMIA_IMPORTANDO=false;}}
+async function nxAcademiaServicio(m){if(NX_ACADEMIA_IMPORTANDO||!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;NX_ACADEMIA_IMPORTANDO=true;try{if(typeof window.nxAcademiaAbrir!=='function'){await new Promise((resolve,reject)=>{const sc=document.createElement('script');let timer;const fin=err=>{clearTimeout(timer);sc.onload=sc.onerror=null;if(err){sc.remove();reject(err)}else resolve()};sc.src='social/academia/servicio-r19.js?v=479a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));timer=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)})}if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxAcademiaAbrir(m);}catch(e){console.warn('Academia',e);if(NX_CIUD_SESSION===ses)toast('Academia no disponible. Intenta nuevamente.');}finally{NX_ACADEMIA_IMPORTANDO=false;}}

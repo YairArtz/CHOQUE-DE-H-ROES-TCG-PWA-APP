@@ -1,7 +1,7 @@
 /* NEXOTLÁN 475a (antes 472a) · Academia del Distrito. Interfaz rediseñada (línea Nexotlan) con un solo cursor.
    VERSION sigue siendo 466r19b: es la versión del banco de preguntas (preguntas-r19.json). */
 (function(root){'use strict';
-const VERSION='466r19b', UI='476a', NUM=5, PREMIOS=[0,2,4,7,10,15];
+const VERSION='466r19b', UI='477a', NUM=5, PREMIOS=[0,2,4,7,10,15];
 // Una carta de cada tipo (miniaturas del repositorio). Sector y Arena son horizontales.
 const CARTAS=[
  {tipo:'PERSONAJE',img:'cartas/crisis_dimensional_040.jpg'},
@@ -69,11 +69,11 @@ function montar(host,bank,api){
     const izq=node('div','nxac-col'),der=node('div','nxac-col');
     izq.append(abanico());
     const disponible=api.estado(),ojo=!!(api.ojoDisponible&&api.ojoDisponible());
-    der.append(node('div','nxac-badge','ENTRENAMIENTO DEL NEXOTL'),node('h2','','Elige tu prueba'),node('p','nxac-lead','Dos pruebas diarias con premio. Las repeticiones son práctica y cuentan para tus títulos.'));
+    der.append(node('div','nxac-badge','ENTRENAMIENTO HEROICO'),node('h2','','Elige tu prueba'),node('p','nxac-lead','Dos pruebas diarias con premio. Las repeticiones son práctica y cuentan para tus títulos.'));
     const m=node('div','nxac-modos');
     const a=modo('REGLAMENTO','5 preguntas sobre las reglas oficiales',disponible?'Hasta 15 monedas':'Práctica',iniciar,true);
     m.append(a);
-    if(api.cartas)m.append(modo('OJO DE NEXOTL','Reconoce 5 cartas por un fragmento de su ilustración',ojo?'Hasta 10 monedas':'Práctica',ojoIniciar,false));
+    if(api.cartas)m.append(modo('OJO CERTERO','Reconoce 5 cartas por un fragmento de su ilustración',ojo?'Hasta 10 monedas':'Práctica',ojoIniciar,false));
     der.append(m);
     p.append(izq,der);focus(a);
   }
@@ -117,11 +117,11 @@ function montar(host,bank,api){
   }
   async function ojoResultado(){
     done=true;
-    if(ojoAciertos>=3)await celebrar({titulo:ojoAciertos===NUM?'¡OJO DE NEXOTL!':'¡BUEN OJO!',sub:`${ojoAciertos} DE ${NUM} CARTAS`,sello:`${ojoAciertos}/${NUM}`,selloTxt:'RACHA '+ojoMejor,perfecto:ojoAciertos===NUM});
+    await celebrar({titulo:ojoAciertos<3?'¡RONDA COMPLETADA!':ojoAciertos===NUM?'¡OJO CERTERO!':'¡BUEN OJO!',sub:`${ojoAciertos} DE ${NUM} CARTAS`,sello:`${ojoAciertos}/${NUM}`,selloTxt:'RACHA '+ojoMejor,perfecto:ojoAciertos===NUM});
     if(dead||closing)return;
     const p=panel('nxac-res');
     const izq=node('div','nxac-col nxac-score-box'),der=node('div','nxac-col');
-    izq.append(node('div','nxac-badge','OJO DE NEXOTL'),node('div','nxac-score',`${ojoAciertos}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',`Mejor racha: ${ojoMejor}`));
+    izq.append(node('div','nxac-badge','OJO CERTERO'),node('div','nxac-score',`${ojoAciertos}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',`Mejor racha: ${ojoMejor}`));
     const status=node('div','nxac-info','Guardando resultado…');der.append(node('div','nxac-badge','RECOMPENSA'),status);p.append(izq,der);
     let r;try{r=await api.finalizarOjo(ojoAciertos,ojoMejor)}catch(_){r={ok:false,txt:'No se pudo guardar el resultado.'}}if(dead||closing)return;
     status.replaceChildren(node('strong','',r.ok?'RESULTADO':'AVISO'),node('p','',r.txt));if(!r.ok)status.classList.add('practica');else monedasFx(status,r.txt);
@@ -148,11 +148,11 @@ function montar(host,bank,api){
   }
   async function resultado(){
     done=true;
-    if(score>=3)await celebrar({titulo:score===NUM?'¡PERFECTO!':'¡APROBADO!',sub:`${score} DE ${NUM} ACIERTOS`,sello:`${score}/${NUM}`,selloTxt:'REGLAMENTO',perfecto:score===NUM});
+    await celebrar({titulo:score===NUM?'¡PERFECTO!':score>=3?'¡APROBADO!':'¡PRUEBA COMPLETADA!',sub:`${score} DE ${NUM} ACIERTOS`,sello:`${score}/${NUM}`,selloTxt:'REGLAMENTO',perfecto:score===NUM});
     if(dead||closing)return;
     const p=panel('nxac-res');
     const izq=node('div','nxac-col nxac-score-box'),der=node('div','nxac-col');
-    izq.append(node('div','nxac-badge','PRUEBA COMPLETADA'),node('div','nxac-score',`${score}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',score===NUM?'¡Dominio total del reglamento!':score>=3?'Buen trabajo, Nexotl.':'Cada respuesta te ayuda a mejorar tu estrategia.'));
+    izq.append(node('div','nxac-badge','PRUEBA COMPLETADA'),node('div','nxac-score',`${score}/${NUM}`),pips(-1,resultados),node('p','nxac-lead',score===NUM?'¡Dominio total del reglamento!':score>=3?'Buen trabajo, '+((root.esHeroina&&root.esHeroina())?'Heroína':'Héroe')+'.':'Cada respuesta te ayuda a mejorar tu estrategia.'));
     const status=node('div','nxac-info','Guardando resultado…');
     der.append(node('div','nxac-badge','RECOMPENSA'),status);
     p.append(izq,der);

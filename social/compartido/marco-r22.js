@@ -27,7 +27,9 @@ function crear(host,o){
   function salir(){if(dead||closing)return;closing=true;o.salir&&o.salir();}
   el.querySelector('.nxm-close').onclick=salir;
   el.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest&&e.target.closest('button');if(b&&!b.disabled&&document.activeElement!==b)focus(b);});
+  let navegar=null;
   function moveBy(dx,dy){
+    if(navegar){try{const r=navegar(dx,dy,document.activeElement);if(r===true)return;if(r){focus(r);return}}catch(_){}}
     const list=botones();if(!list.length)return;const cur=list.includes(document.activeElement)?document.activeElement:null;
     if(!cur){focus(list[0]);return;}
     const cr=cur.getBoundingClientRect(),cx=cr.left+cr.width/2,cy=cr.top+cr.height/2;let best=null,bs=Infinity;
@@ -47,21 +49,21 @@ function crear(host,o){
     try{const pads=navigator.getGamepads?navigator.getGamepads():null,gp=pads&&Array.from(pads).find(Boolean);
       if(gp){const b=gp.buttons||[],ax=gp.axes||[];const pul=i=>!!(b[i]&&(b[i].pressed||b[i].value>.5));
         const x=ax[0]||0,y=ax[1]||0;
-        const est={up:pul(12)||y<-DZ,down:pul(13)||y>DZ,left:pul(14)||x<-DZ,right:pul(15)||x>DZ,a:pul(0)||pul(9),b:pul(1)||pul(8)};
+        const est={up:pul(12)||y<-DZ,down:pul(13)||y>DZ,left:pul(14)||x<-DZ,right:pul(15)||x>DZ,a:pul(0)||pul(9),b:pul(1)||pul(8),x:pul(2)};
         if(gpPrimero){gpPrimero=false;Object.assign(est0,est);}      // lo que ya estaba presionado al abrir no cuenta
         else{
           [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]].forEach(([k,dx,dy])=>{
             if(!est[k])return;
             if(!est0[k]){repT[k]=ts+REP0;mover(dx,dy);}else if(ts>=repT[k]){repT[k]=ts+REP;mover(dx,dy);}
           });
-          if(est.a&&!est0.a)activar();if(est.b&&!est0.b)salir();
+          if(est.a&&!est0.a)activar();if(est.b&&!est0.b)salir();if(est.x&&!est0.x)try{o.alX&&o.alX()}catch(_){}
           Object.assign(est0,est);
         }}
       else gpPrimero=true;}catch(_){}
     gpLoop=requestAnimationFrame(poll);
   }
   gpLoop=requestAnimationFrame(poll);
-  return {el,main,hud,node,btn,panel,focus,salir,celebrar:o2=>celebrar(el,o2),monedas:(ancla,n)=>monedas(el,ancla,n),
+  return {el,main,hud,node,btn,panel,focus,salir,setNav:f=>{navegar=f},celebrar:o2=>celebrar(el,o2),monedas:(ancla,n)=>monedas(el,ancla,n),
     vivo:()=>!dead&&!closing,
     cerrar(){dead=true;try{cancelAnimationFrame(gpLoop)}catch(_){}try{if(root.GP_PAUSA===gpPropio)root.GP_PAUSA=gpAntes}catch(_){}el.remove();}};
 }

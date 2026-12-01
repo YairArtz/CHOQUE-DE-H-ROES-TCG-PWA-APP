@@ -2,21 +2,21 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='476b';
+const NX_ACT_V='479b';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
- {id:'ojo',txt:'Termina una ronda de Ojo de Nexotl en la Academia',premio:5},
+ {id:'ojo',txt:'Termina una ronda de Ojo Certero en la Academia',premio:5},
  {id:'memoria',txt:'Completa una partida de Memoria en la Taberna',premio:5},
  {id:'reliquia',txt:'Restaura una reliquia en el Taller',premio:5},
  {id:'choque',txt:'Participa en un Choque amistoso en la Arena',premio:10}];
 const NX_ACT_TITULOS=[
  {id:'estudiante',nombre:'Estudiante del Nexo',req:'Completa 3 pruebas de la Academia',k:'pruebas',meta:3},
  {id:'sabio',nombre:'Sabio del Multiverso',req:'Obtén 5/5 en 3 pruebas de la Academia',k:'perfectas',meta:3},
- {id:'ojo',nombre:'Ojo de Nexotl',req:'Identifica 25 cartas por su fragmento',k:'ojo_aciertos',meta:25},
+ {id:'ojo',nombre:'Ojo Certero',req:'Identifica 25 cartas por su fragmento',k:'ojo_aciertos',meta:25},
  {id:'memoria',nombre:'Maestro de la Memoria',req:'Completa 10 partidas de Memoria',k:'memoria',meta:10},
  {id:'restaurador',nombre:'Restaurador de Reliquias',req:'Restaura 10 reliquias',k:'reliquias',meta:10},
  {id:'campeon',nombre:'Campeón Convergente',req:'Participa en 10 Choques amistosos',k:'choques',meta:10},
- {id:'constante',nombre:'Nexotl Constante',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
+ {id:'constante',nombre:'Constancia Heroica',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
 const NX_ACT_SERVICIOS={
  taberna:{js:'social/taberna/memoria-r22.js',global:'NXMemoria',pos:[21,5.4,-13.1],evento:'memoria',premioId:'memoria'},
  atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'}};
@@ -113,7 +113,7 @@ async function nxActAbrir(id,m){
  const cfg=NX_ACT_SERVICIOS[id];if(!cfg||NX_ACT_CARGA||NX_ACT_ACTIVA||NX_ACT_IMPORTANDO)return;if(!nxActAutorizado()){toast('🔒 Actividad: la sesión del Distrito no está autorizada. Sal y vuelve a entrar.');return}
  const p=m?.pos;if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.abs(p[1]-cfg.pos[1])>1.2||Math.hypot(p[0]-cfg.pos[0],p[2]-cfg.pos[2])>4.5){console.warn('Actividad: posición fuera de rango',id,p);toast('Acércate un poco más al mostrador.');return}
  const session=NX_CIUD_SESSION,partida=S;NX_CIUD_RETORNO=p.slice();NX_CIUD_SERVICIO=id;NX_CIUD_SUSPENDIDO=false;
- const c=nxSocialInicioCarga('servicio');NX_ACT_CARGA=c;nxSocialMostrarCarga();session.send({tipo:'servicio_suspend'});
+ const c=nxSocialInicioCarga('servicio');NX_ACT_CARGA=c;window.nxSocialCargaLigera?.(c);nxSocialMostrarCarga();session.send({tipo:'servicio_suspend'});
  try{
   const limite=Date.now()+2500;while(!NX_CIUD_SUSPENDIDO&&Date.now()<limite&&NX_CIUD_CARGA===c)await nxSocialEspera(25);
   if(NX_CIUD_CARGA!==c)return;if(!NX_CIUD_SUSPENDIDO)throw Error('La escena no confirmó la pausa');
@@ -125,7 +125,7 @@ async function nxActAbrir(id,m){
   const muestras=fuente(4).map(x=>x.img);
   NX_ACT_ACTIVA=window[cfg.global].montar(document.getElementById('stage'),{
    estado:()=>nxActPremioDisponible(cfg.premioId),
-   cartas:n=>fuente(n),muestra:k=>muestras[k]||'',
+   cartas:n=>fuente(n),muestra:k=>muestras[k]||'',trato:()=>{try{return esHeroina()?'Heroína':'Héroe'}catch(_){return 'Héroe'}},
    sonido:nxActSonido,
    finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0});},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});

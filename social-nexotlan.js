@@ -60,7 +60,7 @@ async function nxSocialAbrir(pos=null){
  nxSocialCerrar(true);NX_SOCIAL_ACCESO=acceso;nxActCargar().catch(()=>{});NX_R14_PARTIDA=S;NX_R14_SLOT=SLOT;if(!pos){NX_CIUD_METRICAS=[];NX_CIUD_TRANSICIONES=[];}NX_CIUD_PAUSA_T=-Infinity;try{window.nxPaso?.("__pre");nxSocialPrecargarVoces()}catch(e){};musica("assets/nexotlan/musica/atrio.mp3");nxSocialInicioCarga('inicio');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();
  const f=document.getElementById('nxSocialFrame'),m=document.getElementById('nxSocialMetrica');m.textContent='Cargando…';
  NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onAgua:nxSocialAgua,onVozHeroe:on=>{try{vozMusica(on)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
- f.src='social/index-r20l.html?v=480r20l';nxSocialCrearPausa();
+ f.src='social/index-r20m.html?v=482r20m';nxSocialCrearPausa();
 }
 let NX_CIUD_RETORNO=null,NX_CIUD_VOLVER_ORIGINAL=null,NX_CIUD_SERVICIO=null,NX_CIUD_SUSPENDIDO=false,NX_CIUD_CARGA=null;
 const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -98,7 +98,7 @@ function nxSocialRegreso(){
  const orig=NX_CIUD_VOLVER_ORIGINAL;NX_CIUD_VOLVER_ORIGINAL=null;if(orig)window.volver=orig;
  const ligera=['academia','taberna','atelier'].includes(NX_CIUD_SERVICIO);
  NX_CIUD_RETORNO=null;NX_CIUD_SERVICIO=null;NX_CIUD_SUSPENDIDO=false;const cr=nxSocialInicioCarga('retorno');if(ligera)nxSocialCargaLigera(cr);musica('assets/nexotlan/musica/atrio.mp3');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();VOLVER='sSocial';
- NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
+ NX_CIUD_SESSION.send({tipo:'servicio_resume',modelo:esHeroina()?'heroina':'heroe',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
 }
 async function nxSocialServicio(id,m={}){
  if(id.startsWith('r14_')){nxR14Cobrar(id,m);return}
@@ -127,7 +127,7 @@ async function nxSocialServicio(id,m={}){
 
 }
 function nxSocialDescargarMetricas(){
- const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v480-r20l',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v482-r20m',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 addEventListener('pagehide',()=>nxSocialCerrar(true));
 
@@ -256,7 +256,7 @@ function nxSocialCancelarArena(motivo){
  if(!NX_CIUD_AR_PARTIDA)return;
  nxSocialDesmontarArena();if(!NX_CIUD_SESSION)return;
  nxSocialInicioCarga('retorno');nxSocialMostrarCarga();musica('assets/nexotlan/musica/atrio.mp3');nxSocialCederControl();
- NX_CIUD_SESSION.send({tipo:'servicio_resume',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
+ NX_CIUD_SESSION.send({tipo:'servicio_resume',modelo:esHeroina()?'heroina':'heroe',nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),ropa:nxSocialRopa()});
  if(motivo)toast(String(motivo).slice(0,100));
 }
 async function nxSocialPartidaArena(ctx){
@@ -346,6 +346,29 @@ function nxAguaFuente(t,sr){
  });
  nxAguaGranos(t,sr,22,i0=>{const dur=Math.round(sr*(.006+Math.random()*.012)),a=.12+Math.random()*.2;for(let i=0;i<dur&&i0+i<n;i++)t[i0+i]+=(Math.random()*2-1)*a*Math.exp(-i/(dur*.25))});      // salpicones
 }
+// v482 · El sonido se calcula en un hilo aparte (Web Worker): en el hilo principal frenaba al Distrito ~40–150 ms
+// la primera vez que te acercabas al agua. Si el navegador no permite el hilo, se calcula como antes.
+let NX_AGUA_W=null;
+function nxAguaWorker(){
+ if(NX_AGUA_W!==null)return NX_AGUA_W;
+ try{
+  const src=[nxAguaBiquad,nxAguaLfo,nxAguaGranos,nxAguaCascada,nxAguaFuente].map(f=>f.toString()).join('\n')+
+   `\nonmessage=e=>{const {id,tipo,seg,sr,canales}=e.data,xf=Math.round(sr*.6),n=Math.round(sr*seg),out=[];
+    for(let ch=0;ch<canales;ch++){const t=new Float32Array(n+xf);(tipo==='cascada'?nxAguaCascada:nxAguaFuente)(t,sr);
+     for(let i=0;i<xf;i++){const k=i/xf;t[i]=t[i]*Math.sqrt(k)+t[n+i]*Math.sqrt(1-k)}
+     let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(t[i]));const g=.9/(pk||1),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=t[i]*g;out.push(o)}
+    postMessage({id,out},out.map(o=>o.buffer))};`;
+  NX_AGUA_W=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+ }catch(e){NX_AGUA_W=false}
+ return NX_AGUA_W;
+}
+function nxAguaGenerar(c,tipo,seg){
+ const w=nxAguaWorker(),sr=24000;
+ if(!w)return nxAguaBucle(c,2,seg,tipo==='cascada'?nxAguaCascada:nxAguaFuente);
+ return new Promise((ok,mal)=>{const id=Math.random();
+  const fin=e=>{if(e.data.id!==id)return;w.removeEventListener('message',fin);const buf=c.createBuffer(2,e.data.out[0].length,sr);e.data.out.forEach((o,ch)=>buf.copyToChannel(o,ch));ok(buf)};
+  w.addEventListener('message',fin);w.addEventListener('error',()=>{NX_AGUA_W=false;ok(nxAguaBucle(c,2,seg,tipo==='cascada'?nxAguaCascada:nxAguaFuente))},{once:true});w.postMessage({id,tipo,seg,sr,canales:2})});
+}
 function nxAguaIniciar(){
  if(NX_AGUA)return NX_AGUA;
  const c=_ctxM=_ctxM||new (window.AudioContext||window.webkitAudioContext)();
@@ -353,7 +376,7 @@ function nxAguaIniciar(){
  const pista=nivel=>{const pan=c.createStereoPanner?c.createStereoPanner():null,g=c.createGain();g.gain.value=0;if(pan)pan.connect(g);g.connect(sale);return {pan,g,nivel,src:null}};
  NX_AGUA={c,sale,cascada:pista(.55),fuente:pista(.42)};
  const arrancar=(p,buf)=>{const src=c.createBufferSource();src.buffer=buf;src.loop=true;src.connect(p.pan||p.g);src.start();p.src=src};
- (async()=>{try{arrancar(NX_AGUA.cascada,await nxAguaBucle(c,2,8,nxAguaCascada));arrancar(NX_AGUA.fuente,await nxAguaBucle(c,2,7,nxAguaFuente))}catch(e){console.warn('Distrito: sonido del agua no disponible',e)}})();
+ (async()=>{try{arrancar(NX_AGUA.cascada,await nxAguaGenerar(c,'cascada',8));arrancar(NX_AGUA.fuente,await nxAguaGenerar(c,'fuente',7))}catch(e){console.warn('Distrito: sonido del agua no disponible',e)}})();
  return NX_AGUA;
 }
 function nxSocialAgua(m){

@@ -1945,8 +1945,8 @@ body:has(#sTramo.on) .modal:not(#mPausa){backdrop-filter:none!important;-webkit-
 </style>
 <script src="nexotlan-logo.js" defer></script>
 <script src="iconos.js"></script>   <!-- íconos propios (assets/iconos/iconos.txt) -->
-<script src="social-ciudadela.js?v=480"></script>
-<script src="social-nexotlan.js?v=480"></script>
+<script src="social-ciudadela.js?v=483"></script>
+<script src="social-nexotlan.js?v=483"></script>
 <style>#sSocial{position:absolute;inset:0;background:#10132d;min-height:0}#sSocial .nx-social-bar{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px;background:#141024;color:#f5a623;font:600 14px Rajdhani,sans-serif}#sSocial .nx-social-bar button{border:1px solid #cc55ff;border-radius:6px;background:#29183b;color:white;padding:4px 8px;font:600 13px Rajdhani,sans-serif;white-space:nowrap}#nxSocialMetrica{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#nxSocialFrame{display:block;flex:1;min-height:0;width:100%;border:0}
 #sMenu .mn-ops{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#cc55ff transparent}</style>
 </head>
@@ -3502,6 +3502,7 @@ async function abrirTramo(id, bajada) {
   Object.keys(h).forEach(k => { const m = k.match(/^(textura|escala|brillo|relieve|lustre)_(.+)$/); if (!m || !String(h[k]).trim()) return; const v = String(h[k]).trim();
     if (m[1] === 'textura') texturas[m[2]] = /\//.test(v) ? v.replace(/^\.?\//, '') : DIR + 'tramos/texturas/' + v; else ({ escala: escalas, brillo: brillos, relieve: relieves, lustre: lustres })[m[1]][m[2]] = num(v, 1); });
   window._nxVocesNpc = {}; def.npcs.forEach(n => { const L = vocesNpc(n); if (L.length) window._nxVocesNpc[n._nid] = L; });      // v399
+  window._nxRutaNpcs = {}; def.npcs.forEach(n => { window._nxRutaNpcs[n._nid] = n; });      // v482 · para la voz de sus diálogos en la ruta
   const json = { id, nombre: h.nombre || def.t.nombre || id, jugador: { nombre: S.nombre || 'Jugador', avatar: avatarPerfil() || '', monedas: S.monedas || 0, dia: (S.dia || 0) + 1, dia_nombre: diaNombre(S.dia) }, colores, texturas, escalas, brillos, relieves, lustres,
     reverso: String(h.reverso || CFG.tramo_reverso || 'assets/simulacion/reverso.jpg').trim(),
     jugador_modelo: esHeroina() ? (h.modelo_heroina ? rutaPers(String(h.modelo_heroina).trim()) : modeloJugador()) : rutaPers(String(h.modelo || CFG.tramo_modelo || '').trim()),
@@ -6610,7 +6611,24 @@ window.nxVozGuia = function (id) {
 // v399 · VOZ PROPIA de un rival de ruta: [npc] voz = drake_voz_1.mp3 | drake_voz_2.mp3 (si la tiene, nunca usa las de las Ánimas)
 function vocesNpc(n) { return String((n && n.voz) || '').split('|').map(x => x.trim()).filter(Boolean); }
 window._nxVocesNpc = {};
+// ── v482 · VOZ DE LOS DIÁLOGOS EN LAS RUTAS 3D (Godot pregunta el avance con __nxVozRutaEstado) ──
+window.nxVozRuta = async function (nid, texto) {
+  vozParar(window._vozRuta); window._vozRuta = null; window._vozRutaPend = '';
+  const n = (window._nxRutaNpcs || {})[nid]; if (!n || MUTE || !vozDeDialogo(n, texto)) return;
+  window._vozRutaPend = nid;      // mientras habla, no suenan sus gruñidos al azar
+  const V = await vozPreparar(n, texto, paginas(texto)).catch(() => null);
+  if (!V || window._vozRutaPend !== nid) return;
+  window._vozRuta = V; vozReproducir(V, V.tr[0][0]);
+};
+window.__nxVozRutaEstado = function () {
+  const V = window._vozRuta; if (!V || V.parado) return '';
+  const t = vozTiempo(V); let p = 0; for (let i = 0; i < V.tr.length; i++) if (t >= V.tr[i][0] - .05) p = i;
+  const tr = V.tr[p]; return p + ',' + Math.max(0, Math.min(1, (t - tr[0]) / Math.max(.1, tr[1] - tr[0]))).toFixed(3);
+};
+window.nxVozRutaSaltar = function (i) { const V = window._vozRuta; if (V && V.tr[i] && !V.fin && vozTiempo(V) < V.tr[i][0]) vozReproducir(V, V.tr[i][0]); };
+window.nxVozRutaParar = function () { vozParar(window._vozRuta); window._vozRuta = null; window._vozRutaPend = ''; };
 window.nxVozAnima = function (vol, nid) {
+  if (nid && window._vozRutaPend === nid) return;      // v482 · está diciendo su diálogo con voz
   const propia = nid && window._nxVocesNpc[nid];
   const L = propia || window._nxVoces || []; if (MUTE || !L.length) return;
   try { const c = _ctxM = _ctxM || new (window.AudioContext || window.webkitAudioContext)(); if (c.state === 'suspended') c.resume();

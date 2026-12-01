@@ -1,6 +1,6 @@
-// NEXOTLÁN v466 · base SW v447 conservada; comentarios de cabecera normalizados.
+// NEXOTLÁN v467 · base SW v447 conservada; comentarios de cabecera normalizados.
 try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servidores (config.js)
-const CACHE_NAME    = 'chh-tcg-v466';
+const CACHE_NAME    = 'chh-tcg-v467';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -41,9 +41,36 @@ const CACHE_WARM = [
 './online.html', './online.js', './nube.js'
 ];
 const CACHE_SIM = [
-'./social-ciudadela.js?v=447r12', './social-nexotlan.js?v=466r19b', './social/index-r19b.html?v=466r19b', './social/loader-r19b.js?v=466r19b', './social/academia/servicio-r19.js?v=466r19b', './social/academia/academia-r19.js?v=466r19b', './social/academia/academia-r19.css?v=466r19b', './social/academia/preguntas-r19.json?v=466r19b', './social/academia/cards/poster_1.jpg?v=466r19b', './social/academia/cards/poster_2.jpg?v=466r19b', './social/academia/cards/poster_3.jpg?v=466r19b', './social/academia/cards/poster_4.jpg?v=466r19b', './social/academia/cards/poster_5.jpg?v=466r19b', './social/academia/cards/poster_6.jpg?v=466r19b', './social/academia/servicio-r19.js?v=466r19b', './social/academia/academia-r19.js?v=466r19b', './social/academia/academia-r19.css?v=466r19b', './social/academia/preguntas-r19.json?v=466r19b', './social/index.html?v=447r12', './social/bridge.js?v=445r10', './social/loader.js?v=447r12', './social/ciudadela_visual.txt', './social/ciudadela_npc.txt', './social/ui/placa.png', './social/firebase-beta.json',
+'./social-ciudadela.js?v=447r12',
+'./social-nexotlan.js?v=466r19b',
+'./social/index-r19b.html?v=466r19b',
+'./social/loader-r19b.js?v=466r19b',
+'./social/academia/servicio-r19.js?v=466r19b',
+'./social/academia/academia-r19.js?v=466r19b',
+'./social/academia/academia-r19.css?v=466r19b',
+'./social/academia/preguntas-r19.json?v=466r19b',
+'./social/academia/cards/poster_1.jpg?v=466r19b',
+'./social/academia/cards/poster_2.jpg?v=466r19b',
+'./social/academia/cards/poster_3.jpg?v=466r19b',
+'./social/academia/cards/poster_4.jpg?v=466r19b',
+'./social/academia/cards/poster_5.jpg?v=466r19b',
+'./social/academia/cards/poster_6.jpg?v=466r19b',
+'./social/index.html?v=447r12',
+'./social/bridge.js?v=445r10',
+'./social/loader.js?v=447r12',
+'./social/ciudadela_visual.txt',
+'./social/ciudadela_npc.txt',
+'./social/ui/placa.png',
+'./social/firebase-beta.json',
 './simulacion.html',
-'./arcade.html', './nexotlan.html', './carga.js', './assets/tips.txt', './assets/nexotlan/mapa.txt', './assets/nexotlan/testers.txt', './assets/nexotlan/demo.txt', './assets/nexotlan/comerciante.txt',
+'./arcade.html',
+'./nexotlan.html',
+'./carga.js',
+'./assets/tips.txt',
+'./assets/nexotlan/mapa.txt',
+'./assets/nexotlan/testers.txt',
+'./assets/nexotlan/demo.txt',
+'./assets/nexotlan/comerciante.txt',
 './assets/arcade/rivales.txt',
 './assets/arcade/rivales2.txt',
 './assets/arcade/rivales3.txt',
@@ -74,7 +101,7 @@ event.waitUntil(
 caches.open(CACHE_NAME).then(cache =>
 Promise.allSettled(lista.map(url =>
 fetchTimeout(new Request(url, { cache: 'no-cache' }), 30000)
-.then(r => { if (r.ok) return cache.put(url, r); })
+.then(async r => { if (r.ok && (!nxAcademiaJpeg(url) || await nxJpegValido(r))) return cache.put(url, r); })
 .finally(() => { hechos++; if (hechos % 4 === 0 || hechos === lista.length) avisar({ fase: 'instalar', n: hechos, t: lista.length }); })
 )).then(async () => {
 try {
@@ -160,9 +187,6 @@ const path = url.pathname;
 if (/\/sw\.js$/.test(path)) return;
 if (/\/social-nexotlan\.js$/i.test(path)) {
  event.respondWith(nxDistrictExact(event,new URL(NX_DISTRICT_CORE[0],self.location).href));return;
-}
-if (/\/social\/academia\/(?:servicio-r19\.js|academia-r19\.(?:js|css)|preguntas-r19\.json)$/i.test(path)) {
- event.respondWith(nxDistrictExact(event,req.url));return;
 }
 if (/\/social\/academia\/(?:servicio-r19\.js|academia-r19\.(?:js|css)|preguntas-r19\.json)$/i.test(path)) {
  event.respondWith(nxDistrictExact(event,req.url));return;
@@ -569,16 +593,28 @@ return new Response(buf.slice(start, end + 1), { status: 206, headers: {
 }});
 }
 
-// v466: versioned district files are immutable and never served from another version.
-const NX_DISTRICT_CORE=['./social-nexotlan.js?v=466r19b','./social/index-r19b.html?v=466r19b','./social/loader-r19b.js?v=466r19b', './social/academia/servicio-r19.js?v=466r19b', './social/academia/academia-r19.js?v=466r19b', './social/academia/academia-r19.css?v=466r19b', './social/academia/preguntas-r19.json?v=466r19b', './social/academia/cards/poster_1.jpg?v=466r19b', './social/academia/cards/poster_2.jpg?v=466r19b', './social/academia/cards/poster_3.jpg?v=466r19b', './social/academia/cards/poster_4.jpg?v=466r19b', './social/academia/cards/poster_5.jpg?v=466r19b', './social/academia/cards/poster_6.jpg?v=466r19b', './social/academia/servicio-r19.js?v=466r19b', './social/academia/academia-r19.js?v=466r19b', './social/academia/academia-r19.css?v=466r19b', './social/academia/preguntas-r19.json?v=466r19b'];
+// v467: versioned district files are immutable and never served from another version.
+const NX_DISTRICT_CORE=[
+'./social-nexotlan.js?v=466r19b',
+'./social/index-r19b.html?v=466r19b',
+'./social/loader-r19b.js?v=466r19b',
+'./social/academia/servicio-r19.js?v=466r19b',
+'./social/academia/academia-r19.js?v=466r19b',
+'./social/academia/academia-r19.css?v=466r19b',
+'./social/academia/preguntas-r19.json?v=466r19b'
+];
 function nxDistrictPath(path){return /\/social-nexotlan\.js$/i.test(path)||/\/social\//i.test(path)||/\/assets\/nexotlan\/(?:personajes|sonidos)\/heroes_distrito\//i.test(path)}
+// Binary decoration is optional; never test it for a textual release marker.
+function nxAcademiaJpeg(url){return /\/social\/academia\/cards\/poster_[1-6]\.jpg$/i.test(new URL(url,self.location).pathname)}
+async function nxJpegValido(r){try{const a=new Uint8Array(await r.clone().arrayBuffer());return a.length>4&&a[0]===255&&a[1]===216&&a[2]===255&&a[a.length-2]===255&&a[a.length-1]===217}catch(e){return false}}
 async function nxDistrictExact(event,key){
  const core=await caches.open(CACHE_NAME),dyn=await caches.open(CACHE_DYNAMIC);
  const cached=(await core.match(key))||(await dyn.match(key));
- if(cached&&cached.ok)return cached;
+ if(cached&&cached.ok&&(!nxAcademiaJpeg(key)||await nxJpegValido(cached)))return cached;
  try{
   const r=await fetch(key,{cache:'no-cache',credentials:'same-origin'});
   if(r.ok&&r.status===200){
+   if(nxAcademiaJpeg(key)&&!(await nxJpegValido(r)))return new Response('Miniatura no disponible',{status:503});
    if(NX_DISTRICT_CORE.some(u=>new URL(u,self.location).href===key)&&!(await r.clone().text()).includes('466r19b'))return new Response('Publicación del Distrito aún incompleta',{status:503});
    try{event.waitUntil(dyn.put(key,r.clone()).catch(()=>{}))}catch(e){}
   }

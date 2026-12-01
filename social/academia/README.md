@@ -1,4 +1,4 @@
-# Academia Heróica · Distrito Convergente (R19)
+# Academia Heróica · Distrito Convergente (R19B)
 
 Módulo independiente de la Academia Heróica de la aplicación principal.
 

@@ -1,6 +1,6 @@
 /* NEXOTLÁN 487 · Posada de los Viajeros · Tablón de la semana y Sala de trofeos. */
 (function(root){'use strict';
-const UI='487a';
+const UI='489a';
 function montar(host,api){
   const M=root.NXMarco.crear(host,{titulo:'POSADA DE LOS VIAJEROS',sub:'DISTRITO CONVERGENTE',clase:'posada',salir:api.salir});
   const {node,btn,panel,focus,hud}=M;

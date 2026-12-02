@@ -2,9 +2,9 @@
    TEMPLE PERFECTO: 3 piezas × 5 golpes. Golpea cuando la aguja cruce el punto de temple (dorado; el centro blanco
    es PERFECTO). Cada pieza la aguja va más rápido y la zona se estrecha. Perfecto 3 · Bien 1 · Fallo 0 (máx. 45).
    FUNDICIÓN: 3 copias sobrantes de la misma rareza → 1 carta al azar de la rareza siguiente (la regla vive en
-   actividades-r22.js: api.fundibles / api.fundir). Toda la escena se dibuja con código en un <canvas>. */
+   actividades-r27.js: api.fundibles / api.fundir). Toda la escena se dibuja con código en un <canvas>. */
 (function(root){'use strict';
-const UI='488a',PIEZAS=3,GOLPES=5,MAXP=PIEZAS*GOLPES*3;
+const UI='489a',PIEZAS=3,GOLPES=5,MAXP=PIEZAS*GOLPES*3;
 const PIEZA=[{n:'DAGA',L:215,h:17,tip:62},{n:'ESPADA',L:285,h:15,tip:74},{n:'MANDOBLE',L:318,h:20,tip:82}];
 const RITMO=[{per:1.7,w:.115,pw:.032},{per:1.35,w:.095,pw:.027},{per:1.08,w:.08,pw:.022}];
 const RZ=[null,{n:'COMÚN',c:'#c3cde2'},{n:'RARA',c:'#36d6ff'},{n:'JOYA',c:'#ffd166'}];
@@ -45,9 +45,12 @@ function audio(api){
 
 // ── Lienzo con bucle de animación. Usa clientWidth/Height (en el celular el escenario está girado con CSS) ──
 function lienzo(wrap,dibujar){
-  const cv=document.createElement('canvas');cv.className='fj-cv';wrap.append(cv);const g=cv.getContext('2d');
+  // El lienzo nunca debe empujar el tamaño de su caja (si faltara el CSS, crecería en bucle con el ResizeObserver)
+  const cv=document.createElement('canvas');cv.className='fj-cv';cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block';
+  if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';wrap.style.overflow='hidden';wrap.append(cv);const g=cv.getContext('2d');
   let W=1,H=1,dpr=1,raf=0,vivo=true,last=performance.now();const t0=last;
-  const ajustar=()=>{dpr=Math.min(2,root.devicePixelRatio||1);W=Math.max(1,wrap.clientWidth);H=Math.max(1,wrap.clientHeight);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);};
+  const ajustar=()=>{const w=Math.max(1,Math.min(4096,wrap.clientWidth)),h=Math.max(1,Math.min(4096,wrap.clientHeight)),d=Math.min(2,root.devicePixelRatio||1);
+    if(Math.abs(w-W)<1&&Math.abs(h-H)<1&&d===dpr)return;W=w;H=h;dpr=d;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);};
   const ro=root.ResizeObserver?new ResizeObserver(ajustar):null;if(ro)ro.observe(wrap);ajustar();
   const paso=now=>{if(!vivo)return;if(!cv.isConnected){vivo=false;ro&&ro.disconnect();return;}const dt=Math.min(.05,(now-last)/1000);last=now;
     g.setTransform(dpr,0,0,dpr,0,0);const s=Math.min(W/1000,H/560),ox=(W-1000*s)/2,oy=(H-560*s)/2;
@@ -394,7 +397,7 @@ function montar(host,api){
       const acc=node('div','nxm-actions');const otra=btn('FORJAR DE NUEVO',temple,true);acc.append(otra,btn('FUNDICIÓN',fundicion),btn('VOLVER AL DISTRITO',M.salir));der.append(acc);
       p.append(izq,der);focus(otra);
       if(pts>=40)M.celebrar({titulo:'¡TEMPLE PERFECTO!',sub:`${perf} golpes perfectos`,sello:rango,selloTxt:'RANGO',perfecto:true});
-      Promise.resolve(api.finalizar({premio:pr,aciertos:perf})).then(r=>{if(!M.vivo())return;st.textContent=r&&r.txt||'';if(r&&r.ok&&r.monedas){api.sonido?.('monedas');M.monedas(info,r.monedas);}}).catch(()=>{st.textContent='No se pudo guardar.';});
+      Promise.resolve(api.finalizar({premio:pr,aciertos:perf,puntos:pts})).then(r=>{if(!M.vivo())return;st.textContent=r&&r.txt||'';if(r&&r.ok&&r.monedas){api.sonido?.('monedas');M.monedas(info,r.monedas);}}).catch(()=>{st.textContent='No se pudo guardar.';});
     }
   }
   // ── Fundición de cartas ──

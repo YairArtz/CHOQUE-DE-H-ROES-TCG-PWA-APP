@@ -65,7 +65,7 @@ try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servi
 //           aparte, al final del archivo: sus archivos grandes NO se descargan para todos los jugadores y
 //           ningún archivo del Distrito puede bloquear la instalación o la actualización de la app.
 // ================================================================
-const CACHE_NAME    = 'chh-tcg-v488';
+const CACHE_NAME    = 'chh-tcg-v489';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -266,6 +266,9 @@ self.addEventListener('fetch', event => {
   // v332 · modelos 3D (personajes, casas): la copia guardada al instante; con red se revisa en segundo plano
   if (/\/assets\/.+\.glb$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
 
+  // v489 · Módulos del Distrito con ?v= (actividades, marco, minijuegos): la versión SÍ cuenta. Antes se ignoraba la
+  //        consulta y un CSS viejo guardado en el teléfono/PC se usaba con el JS nuevo (Forja con scroll infinito).
+  if (/\/social\/.+\.(?:js|css)$/i.test(path) && url.searchParams.has('v')) { event.respondWith(nxVersionado(req)); return; }
   if (/\.json$/i.test(path)) {
     event.respondWith(CATALOG_JSON.test(path) ? cacheFirstRevalidate(req) : networkFirstTimeout(req, 'json', NET_TIMEOUT));
   } else if (req.mode === 'navigate') {
@@ -699,8 +702,19 @@ function rangeResponse(buf, type, range) {
 // ── v471 · Distrito Convergente (beta para testers) ──
 // Versión vigente: la del cargador que usa social-nexotlan.js. Al publicar una versión nueva del Distrito
 // solo hay que actualizar esta lista (y subir CACHE_NAME); nada del Distrito puede impedir que la app se actualice.
+async function nxVersionado(req) {
+  const exacta = await caches.match(req);
+  if (exacta) return exacta;
+  try {
+    const r = await netFetch(req);
+    if (r && r.status === 200 && r.type === 'basic') putDynamic(req, r.clone());
+    return r;
+  } catch (e) {
+    return (await matchAny(req, { ignoreSearch: true })) || fallbackFor(req);
+  }
+}
 // Archivos vigentes del Distrito (todo lo demás de social/index-*, loader-* y recursos-* se borra de los teléfonos)
-const NX_DISTRITO_VIGENTES = ['index-r20r', 'loader-r20r', 'recursos-r20g'];
+const NX_DISTRITO_VIGENTES = ['index-r20s', 'loader-r20s', 'recursos-r20g'];
 async function nxDistritoFijo(req) {
   const dyn = await caches.open(CACHE_DYNAMIC), key = req.url.split('?')[0];
   const cached = await dyn.match(key);

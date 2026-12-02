@@ -16,6 +16,8 @@ const NX_ACT_TITULOS=[
  {id:'ojo',nombre:'Ojo Certero',req:'Identifica 25 cartas por su fragmento',k:'ojo_aciertos',meta:25},
  {id:'memoria',nombre:'Maestro de la Memoria',req:'Completa 10 partidas de Memoria',k:'memoria',meta:10},
  {id:'restaurador',nombre:'Restaurador de Reliquias',req:'Restaura 10 reliquias',k:'reliquias',meta:10},
+ {id:'arcanista',nombre:'Arcanista del Distrito',req:'Abre los 5 sitios de cartas interactivas del Distrito',k:'sitios',meta:5},
+ {id:'peregrino',nombre:'Peregrino del Distrito',req:'Enciende los 6 Altares de los Monjes',k:'altares',meta:6},
  {id:'coleccionista',nombre:'Coleccionista del Multiverso',req:'Reúne las 23 portadas de la Galería del Archivo',k:'portadas',meta:23},
  {id:'erudito',nombre:'Erudito del Códice',req:'Desbloquea 30 biografías del Códice de Héroes',k:'biografias',meta:30},
  {id:'herrero',nombre:'Maestro Herrero',req:'Templa 10 piezas en la Forja',k:'temples',meta:10},
@@ -160,6 +162,7 @@ async function nxActAbrir(id,m){
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.
 function nxActPintarProgreso(host){
+ try{const na=typeof nxAltaresEncendidos==='function'?nxAltaresEncendidos():0;if(na>(Number(nxActEstado().cont?.altares)||0))nxActContar('altares',na);const ns=typeof nxSitiosReg==='function'?Object.keys(nxSitiosReg()).length:0;if(ns>(Number(nxActEstado().cont?.sitios)||0))nxActContar('sitios',ns)}catch(e){}      // v496
  if(!host||!S)return;const e=nxActEstado(),h=nxActHoy(e),cont=e.cont||{};
  const MIS=nxActMisiones(),hechas=MIS.filter(m=>h[m.id]).length,total=MIS.reduce((a,m)=>a+m.premio,0),ganado=MIS.reduce((a,m)=>a+(h[m.id]?m.premio:0),0);
  const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -326,3 +329,8 @@ function nxActCobrarLogro(id){
  if(!g.ok)return g;if(!g.extra)return {ok:false,txt:'Ya lo cobraste.'};try{toast('📚 Logro de la Galería: +'+premio+' monedas')}catch(_){}
  return {ok:true,monedas:premio,txt:'+'+premio+' monedas'};
 }
+
+// v496 · Contador que se lleva fuera de las actividades (Altares de los Monjes): lo fija y, si toca, otorga el título.
+function nxActContar(k,v){try{let nuevo=null;nxActGuardar(e=>{e.cont=e.cont&&typeof e.cont==='object'?e.cont:{};const antes=NX_ACT_TITULOS.filter(t=>(Number(e.cont[t.k])||0)>=t.meta).map(t=>t.id);e.cont[k]=Math.max(Number(e.cont[k])||0,Number(v)||0);
+ const t=NX_ACT_TITULOS.find(t=>t.k===k&&e.cont[k]>=t.meta&&!antes.includes(t.id));if(t){nuevo=t;if(!e.titulo){e.titulo=t.id;e.titulo_nombre=t.nombre;}}return 0;});
+ if(nuevo)try{nxSocialHud()}catch(e){}return nuevo}catch(e){return null}}

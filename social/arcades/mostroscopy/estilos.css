@@ -1,0 +1,81 @@
+:root{color-scheme:dark;font:700 14px ui-monospace,Consolas,monospace;background:#100818;color:#fff1cd}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;}body{background:radial-gradient(ellipse at 50% 35%,#30113d,#0c0611 72%)}
+#arcade{width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#1d1027;border:1px solid #573365;padding:8px}
+header>div{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}strong{color:#ffdf70;letter-spacing:.06em}small{color:#e28ccf}
+button{font:inherit;background:#291638;color:#fce8cc;border:1px solid #aa61a3;padding:6px 9px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}button:focus-visible,.elegido{outline:2px solid #ffdd64;outline-offset:1px}button[aria-pressed=true],.presionado{background:#54264e}
+#visor{position:relative;flex:1;min-height:0;overflow:hidden;background:#110919}
+#juego{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;image-rendering:pixelated}
+#menu{display:none;position:absolute;inset:0;place-content:center;text-align:center;gap:clamp(4px,1.5vw,15px);padding:4%;background:#150b20ee}
+#menu.visible{display:grid}#menu.titulo{background:none;place-content:end center;padding-bottom:3%}#menu.titulo button{background:#281232f5;color:#ffe37d}
+#menu h1,#menu p{margin:0}#menu h1{color:#ffdf70;font-size:clamp(17px,4vw,38px);text-shadow:2px 2px #6c245d}
+#menu p{font-size:clamp(10px,1.5vw,15px);color:#e8b8de}
+.fila{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(4px,1.2vw,12px)}
+.tarjeta{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;padding:5px;font-size:clamp(9px,1.6vw,15px)}
+.tarjeta canvas,.tarjeta img{width:min(20vw,175px);max-width:100%;height:auto;image-rendering:pixelated}
+.tarjeta canvas{background:radial-gradient(ellipse,#572345,#1c1026 65%)}.tarjeta img{aspect-ratio:2.55;object-fit:cover}
+footer{justify-content:center;color:#e5b7db;font-size:clamp(9px,1.3vw,13px)}
+@media(max-height:520px) and (orientation:landscape){header,footer{padding:3px}}
+@media(max-width:500px){header{font-size:10px}header button{padding:4px}}
+
+.tarjeta img.portrait{aspect-ratio:auto;width:min(20vw,260px,32dvh);height:auto;object-fit:contain;}
+#herramientas-ampliadas{display:none}
+#arcade.inmersivo header,#arcade.inmersivo footer{display:none}
+#arcade.inmersivo #herramientas-ampliadas{display:flex;position:absolute;bottom:4px;right:5px;gap:4px}
+#herramientas-ampliadas button{padding:3px 6px;font-size:10px;background:#170c20bc}
+#arcade:fullscreen{width:100vw;height:100dvh;background:#110919}
+@media(orientation:portrait){.fila:has(.portrait){grid-template-columns:repeat(2,1fr);grid-auto-flow:row}.tarjeta img.portrait{width:min(34vw,21dvh)}}
+
+#menu.victoria{padding:0;display:block;background:#0c0611}
+#menu .arte-victoria{display:block;width:100%;height:100%;padding:0;border:0;background:transparent;outline-offset:-3px}
+.arte-victoria img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#menu.continuar{background:#100816;gap:clamp(4px,1.5vh,18px);justify-items:center}
+.logo-esquina{position:absolute;right:2%;top:3%;width:min(18%,148px);image-rendering:pixelated}
+.dupla{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,56px)}
+.dupla img{width:min(38vw,42vh,330px);height:auto;image-rendering:pixelated;border:2px solid #794664}
+
+.fin-partida{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#menu.continuar h1,#menu.continuar button,#menu.continuar .cuenta{font-size:0}
+#menu.continuar h1::before,#menu.continuar button::before,#menu.continuar .cuenta::before{content:"";display:inline-block;vertical-align:middle;height:var(--alto);aspect-ratio:var(--proporcion);background:var(--letras) center/contain no-repeat;image-rendering:pixelated}
+#menu.continuar h1{--alto:clamp(7px,min(5vw,5vh),35px);margin-top:min(5vh,24px)}
+#menu.continuar button{--alto:clamp(7px,min(2.5vw,3.1vh),14px)}
+#menu.continuar .cuenta{--alto:clamp(35px,min(19vw,21vh),140px);min-width:calc(var(--alto)*1.58)}
+@media(max-height:430px){.logo-esquina{width:min(14%,100px)}}
+#menu.continuar h1{--proporcion:113/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHEAAAAHCAYAAAA/BaIMAAAA3ElEQVR42t1UUQrFIAzThxfZDT3KbuhRup8JpbRd4vZ47BUG0tXYJtFSzpDRpZiQ0WV+BQym9i2RzfSLeWFdbME/ivNGY3q6fNhGM3Ejd3jOmWtvT+Q0nUf6jeqZfpA+PT4inIw35Ny67RV2WtYcc2PZIdFzV2/PCunMc8rOFeFdmUDnmowuobpnYfb/DqEaV6+9+rrtFXLkjXgKk8Vh+bG6tCvRJnleY+jtYIeK6q3Q3xASIfxJU1u8FU5b5HCd10J6ee8p8HAQUaN6BiPbs3Kj7czZvChGxOGKmQ4L5bzh0lZlFgAAAABJRU5ErkJggg==)}
+#menu.continuar button:first-child{--proporcion:77/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAE0AAAAHCAYAAABNysC6AAAAoElEQVR42tVUwQ3AIAgE459h2H+EDuME9GViCIIaUy2JSbnW47CHAAAg5ZF2gQoLOxGejk81RsVuObCbtKToAyTGHc1aTu5h7bsI9zCPx8pn9EBvNHvjusMdK03OjKfX/Iw+iydrN0l5pOZIjCdGYoe7V3h6vbY8SIzpr/fLjvraQUiMdXn7si6uXafdZ+XR37ZqaHyEr90zonOEw3qO4gXZ8iYIPMI8XAAAAABJRU5ErkJggg==)}
+#menu.continuar button:last-child{--proporcion:47/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAHCAYAAACY2BT3AAAAdklEQVR42mP8//HsfwY0wMhvzMhAZfD/49n/tDAXbjjDEANMhDwEw+iexCaOLIfNHGyBhUuOWHsZcFlIjGXoDsbnAXwewhXz+OxlIScpIaddStIxLr3E2stCjuHU1oMvY+PLiyz4HIGukVyHIUc9ITOw2YsLAAB537cIgNR8YgAAAABJRU5ErkJggg==)}
+#menu.continuar .cuenta[data-valor="0"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAN0lEQVR42m3NwQ0AIAgEwT2KoTZLojabwY8SNN5zcskKIOdI9uShC87BXgCwDvJQYYfCDgD61ReP8RqLrqYtLgAAAABJRU5ErkJggg==)}
+#menu.continuar .cuenta[data-valor="1"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAIElEQVR42mNggIL/tzL+w9hM6AIoAEMlOiBREGYejAYAu+wQS+w80AEAAAAASUVORK5CYII=)}
+#menu.continuar .cuenta[data-valor="2"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAJElEQVR42mNkYGBg+H8r4z8DFDCqzWBEEUBXgFuQdAFGbAYDAHAiGsP3Q94DAAAAAElFTkSuQmCC)}
+#menu.continuar .cuenta[data-valor="3"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAJklEQVR42mP8fyvjPwMSYFSbwciADv7fyvjPxIAFMMJkydSOzXYAknISiA4PnQgAAAAASUVORK5CYII=)}
+#menu.continuar .cuenta[data-valor="4"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAJ0lEQVR42mNgQAL/b2X8Z2BgYGBCF8BQAZdAVgFjM2JoQwcYFiEDAJk4GgYA8ObEAAAAAElFTkSuQmCC)}
+#menu.continuar .cuenta[data-valor="5"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAIklEQVR42mP8fyvjPwM6wCbIxIAFMKKrZFSbwYjVOOK1AwBzSxHIKVqL+wAAAABJRU5ErkJggg==)}
+#menu.continuar .cuenta[data-valor="6"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAALUlEQVR42mNkYGBg+H8r4z8DFDCqzWBEEYABJgYsgBFdJVbt/29l/MeuHZvtAH5aFcg3Xs9DAAAAAElFTkSuQmCC)}
+#menu.continuar .cuenta[data-valor="7"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAGklEQVR42mP8fyvjPwMhgKGIdAEmbOZiFQQAArsQRjPh8/EAAAAASUVORK5CYII=)}
+#menu.continuar .cuenta[data-valor="8"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAI0lEQVR42mNkYGBg+H8r4z8DFDCqzWBEEYApYGLAAhhpoB0AzwIZCJzyvewAAAAASUVORK5CYII=)}
+#menu.continuar .cuenta[data-valor="9"]{--proporcion:5/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAYAAADAp4fuAAAAK0lEQVR42mNkYGBg+H8r4z8DFDCqzWBEEYApYGLAAhjRtWMFxGtnVJvBCADZMxUIv7qGnQAAAABJRU5ErkJggg==)}
+#menu.continuar .cuenta[data-valor="10"]{--proporcion:11/7;--letras:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAHCAYAAADebrddAAAARUlEQVR42o2PwQnAQAgER4tJbZZ0tdnM5hPh2EAuAz5cRlF4UJcw1KWpV+ii9wkQ1wo+mMHkgLo0y/KveJT9vPBndsHzGweQLsoJCn98AAAAAElFTkSuQmCC)}
+
+/* NEXOTLAN · Controles táctiles translúcidos sobre el juego (estilo del Modo Aventura): stick flotante + 4 botones. */
+#mandos{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
+#mandos[hidden],#visor:has(#menu.visible) #mandos{display:none}
+.zona-stick{position:absolute;left:0;top:30%;bottom:0;width:46%;pointer-events:auto;touch-action:none}
+.stick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:14px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);pointer-events:none;opacity:.55;transition:opacity .15s}
+.stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(54,214,255,.55);border:2px solid rgba(255,255,255,.7);transition:transform .08s}
+.stick.activo{opacity:1}.stick.activo i{transition:none}
+#mandos .acciones{margin-left:auto;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,44px);gap:2px 4px;pointer-events:none}
+#mandos .acciones button{pointer-events:auto;touch-action:none;width:58px;height:58px;padding:0;border-radius:50%;font-size:9px;letter-spacing:.03em;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);color:rgba(255,255,255,.88);text-shadow:0 1px 2px #000;align-self:center;justify-self:center}
+#mandos button[data-control=ataque]{grid-column:1;grid-row:2;border-color:rgba(255,223,112,.8);color:#ffe9a8}
+#mandos button[data-control=giro]{grid-column:3;grid-row:2;border-color:rgba(255,111,204,.8);color:#ffc4ea}
+#mandos button[data-control=guardia]{grid-column:2;grid-row:3;border-color:rgba(130,200,255,.8);color:#cfe9ff}
+#mandos button[data-control=mostro]{grid-column:2;grid-row:1;border-color:rgba(216,119,255,.55);color:rgba(236,196,255,.7)}
+#mandos button[data-control=mostro].listo{border-color:#fb7fe8;color:#fff;background:rgba(251,127,232,.3);box-shadow:0 0 14px #fb7fe8;animation:mostroListo .6s steps(2) infinite}
+@keyframes mostroListo{50%{box-shadow:0 0 4px #fb7fe8}}
+#mandos .acciones button.presionado{background:rgba(54,214,255,.45);border-color:#fff;color:#fff;transform:scale(.94)}
+@media(max-height:360px){.stick{width:104px;height:104px}.stick i{width:44px;height:44px;margin:-22px 0 0 -22px}#mandos .acciones{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,38px)}#mandos .acciones button{width:50px;height:50px}}
+#arcade.inmersivo #herramientas-ampliadas{top:4px;bottom:auto;z-index:3}
+/* NEXOTLAN · En celular: sin la ayuda de teclado y cabecera compacta, para que el combate use más pantalla */
+@media(pointer:coarse){footer{display:none}header{padding:3px 6px}header button{padding:3px 7px;font-size:11px}}
+/* El título ya dice «PRESIONA UN BOTÓN»: toda la pantalla es el botón (Enter / A / toque) */
+#menu.titulo{place-content:stretch}#menu.titulo button{position:absolute;inset:0;width:100%;height:100%;opacity:0;outline:none}

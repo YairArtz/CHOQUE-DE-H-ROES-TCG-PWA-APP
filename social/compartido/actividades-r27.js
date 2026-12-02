@@ -31,7 +31,8 @@ const NX_ACT_SERVICIOS={
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
  forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'},
- arcade_koatl:{js:'social/arcades/arcade-r36.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'}};      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+ arcade_koatl:{js:'social/arcades/arcade-r37.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
+ arcade_mostro:{js:'social/arcades/arcade-r37.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'}};      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 // v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
 const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
  pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};
@@ -167,7 +168,41 @@ async function nxActAbrir(id,m){
 // se deduplica por id de partida y se acredita con tope diario de monedas recogidas (hora del centro de México).
 // v498 · El bono del jefe (+200) se paga SOLO la primera vez que lo vences; después, solo lo que recolectas.
 const NX_ARC_TOPE_DIA=100,NX_ARC_BONO_JEFE=200,NX_ARC_TOPES_NIVEL=[18,44,72,100],NX_ARC_TIEMPO_MIN_VICTORIA=40;
+// v502 · MOSTROSCOPY · Circuito de 4 rivales (3 distintos + tu espejo), 2 rounds por rival, escenarios en rotación.
+// Bono de 100 por circuito completado, el primero de cada día. Validación portada de la integración del juego.
+const NX_MOS_BONO=100,NX_MOS_PAGOS_DIA=1,NX_MOS_PJ=['piscuario','charro','luzbelle','vampiro'],NX_MOS_ESC=['dance','lab','castillo'];
+function nxMosValido(r){
+ const ent=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,F=NX_MOS_PJ,A=NX_MOS_ESC;
+ if(!r||typeof r.id_partida!=='string'||!/^[\w-]{8,80}$/.test(r.id_partida)||!F.includes(r.personaje)||!F.includes(r.rival)||!A.includes(r.escenario)||
+  !ent(r.rounds_ganados,0,2)||!ent(r.rounds_perdidos,0,2)||!ent(r.score,0,400000)||!ent(r.tiempo,0,14400)||!Array.isArray(r.victorias)||r.victorias.length>4)return false;
+ const W=r.victorias,uni=new Set();
+ for(const [i,w] of W.entries()){
+  if(!w||!F.includes(w.rival)||uni.has(w.rival)||!A.includes(w.escenario)||w.ganados!==2||!ent(w.perdidos,0,1)||(w.rival===r.personaje)!==(i===3)||
+   (i&&w.escenario!==A[(A.indexOf(W[i-1].escenario)+1)%3]))return false;
+  uni.add(w.rival);}
+ const u=W[W.length-1];
+ if(r.rounds_ganados===2&&(!u||u.rival!==r.rival||u.escenario!==r.escenario||u.perdidos!==r.rounds_perdidos))return false;
+ if(r.rounds_ganados<2&&uni.has(r.rival))return false;
+ if(r.motivo==='victoria')return r.completado===true&&W.length===4&&r.rounds_ganados===2&&r.monedas_azules===NX_MOS_BONO&&r.tiempo>=40;
+ return r.monedas_azules===0&&W.length<4&&((r.motivo==='salida'&&r.completado===false&&r.rounds_perdidos<2)||(r.motivo==='derrota'&&r.completado===true&&r.rounds_perdidos===2&&r.rounds_ganados<2));
+}
+function nxActMostro(r){
+ if(!nxMosValido(r))return {ok:false};
+ const hoy=nxActFecha(),gano=r.motivo==='victoria';let bono=0,ya=false;
+ const res=nxActGuardar(e=>{
+  const a=e.mostro&&typeof e.mostro==='object'?e.mostro:{};const ids=Array.isArray(a.ids)?a.ids.slice(-40):[];
+  if(ids.includes(r.id_partida)){ya=true;return 0}
+  if(a.dia!==hoy){a.dia=hoy;a.pagos=0}
+  if(gano){a.circuitos=(Number(a.circuitos)||0)+1;if((Number(a.pagos)||0)<NX_MOS_PAGOS_DIA){bono=NX_MOS_BONO;a.pagos=(Number(a.pagos)||0)+1}}
+  a.record=Math.max(Number(a.record)||0,r.score);a.mejor_rivales=Math.max(Number(a.mejor_rivales)||0,r.victorias.length);
+  ids.push(r.id_partida);a.ids=ids;e.mostro=a;return bono;
+ });
+ if(!res.ok||ya)return {ok:!!res.ok&&!ya};
+ if(gano)window.NX_ARC_AVISO=bono?'🕹️ Mostroscopy · ¡Circuito completado! +'+bono+' monedas':'🕹️ Mostroscopy · Circuito completado. El bono ya se cobró hoy: vuelve mañana.';
+ return {ok:true,monedas:bono};
+}
 function nxActArcade(r,juego){
+ if(juego==='mostroscopy')return nxActMostro(r);
  if(juego!=='koatl_lite'||!r||typeof r!=='object')return {ok:false};
  const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  const id=String(r.id_partida||'').slice(0,64);if(!/^[a-z0-9-]{8,64}$/i.test(id))return {ok:false};
@@ -199,12 +234,14 @@ window.nxActArcade=nxActArcade;
 // v498 · Bloque ARCADE NEXOTLAN del panel de Progreso: récord, victorias, monedas de hoy y bono del jefe.
 function nxActArcadeHtml(e,esc2){
  const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{},hoy=a.dia===nxActFecha()?Number(a.monedas)||0:0,cob=!!(a.jefe_cobrado||a.jefe);
+ const m=e.mostro&&typeof e.mostro==='object'?e.mostro:{},mHoy=m.dia===nxActFecha()&&(Number(m.pagos)||0)>=NX_MOS_PAGOS_DIA;
  const fila=(ic,tit,txt,em,ok)=>`<div class="nx-act-mis nx-act-lug${ok?' ok':''}"><b>${ic}</b><span><strong>${esc2(tit)}</strong> · ${esc2(txt)}</span><em>${esc2(em)}</em></div>`;
  return `<div class="mp-sub">ARCADE NEXOTLAN · Lonja del Distrito</div><div class="nx-act-lista">
  ${fila('🕹️','Koatl · Los Túneles Perdidos','Récord '+(Number(a.record)||0).toLocaleString('es-MX')+' pts · '+(Number(a.victorias)||0)+' victorias',(Number(a.victorias)||0)>0?'JUGADO':'NUEVO',(Number(a.victorias)||0)>0)}
  ${fila('◈','Monedas recolectadas hoy','se suman a tus monedas de Nexotlan',hoy+'/'+NX_ARC_TOPE_DIA,hoy>=NX_ARC_TOPE_DIA)}
  ${fila('★','Bono del jefe',cob?'Ya lo cobraste: ahora solo cuentan las monedas que recolectas':'+'+NX_ARC_BONO_JEFE+' monedas la primera vez que vences al jefe',cob?'COBRADO':'+'+NX_ARC_BONO_JEFE,cob)}
- ${fila('▣','Mostroscopy','Nueva máquina en camino','PRÓXIMAMENTE',false)}</div>`;
+ ${fila('▣','Mostroscopy','Récord '+(Number(m.record)||0).toLocaleString('es-MX')+' pts · '+(Number(m.circuitos)||0)+' circuitos completados',(Number(m.circuitos)||0)>0?'JUGADO':'NUEVO',(Number(m.circuitos)||0)>0)}
+ ${fila('◆','Bono de Mostroscopy','+'+NX_MOS_BONO+' monedas por el primer circuito completado de cada día',mHoy?'COBRADO HOY':'+'+NX_MOS_BONO,mHoy)}</div>`;
 }
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.

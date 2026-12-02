@@ -616,3 +616,28 @@
 
   window.GP = { activo: () => activo, vibrar, parar, enfocar, valido, foco: () => foco, refrescarHud: pintarHud, teclado: OSK };
 })();
+
+// v492 · Barras de desplazamiento con el estilo del juego (antes salía la barra genérica de Windows en el Distrito,
+//        la pausa, las actividades…). Se inyecta aquí porque este archivo lo cargan casi todas las pantallas.
+//        · En todas partes: barra delgada dorada sobre azul noche (propiedades estándar; las que una pantalla ya
+//          define —p. ej. barras ocultas con scrollbar-width:none— se respetan porque son más específicas).
+//        · En la pausa y en las actividades del Distrito: barra completa con degradado y brillo (-webkit-). En Chrome
+//          nuevo las propiedades estándar anulan a las -webkit-, por eso ahí se regresan a "auto".
+(function () {
+  if (document.getElementById('chhBarras')) return;
+  const st = document.createElement('style'); st.id = 'chhBarras';
+  const A = '#mpCu,#mpCu *,.nxm,.nxm *';
+  const sel = s => A.split(',').map(x => x + s).join(',');
+  st.textContent = `
+*{scrollbar-width:thin;scrollbar-color:#f0a52c rgba(9,18,48,.92)}
+${A}{scrollbar-width:auto;scrollbar-color:auto}
+${sel('::-webkit-scrollbar')}{width:11px;height:11px}
+${sel('::-webkit-scrollbar-track')}{background:linear-gradient(90deg,rgba(4,10,30,.85),rgba(14,30,80,.75) 50%,rgba(4,10,30,.85));border-radius:8px;box-shadow:inset 0 0 0 1px rgba(54,104,170,.45)}
+${sel('::-webkit-scrollbar-thumb')}{border-radius:8px;border:2px solid rgba(4,10,30,.95);background:linear-gradient(90deg,#c97a10,#ffd166 45%,#f5a623 70%,#b86a08);box-shadow:inset 0 0 0 1px rgba(255,243,196,.35),0 0 8px rgba(245,166,35,.45)}
+${sel('::-webkit-scrollbar-thumb:horizontal')}{background:linear-gradient(180deg,#c97a10,#ffd166 45%,#f5a623 70%,#b86a08)}
+${sel('::-webkit-scrollbar-thumb:hover')}{background:linear-gradient(90deg,#e08f1c,#fff0c0 45%,#ffc14d 70%,#cf7a10)}
+${sel('::-webkit-scrollbar-thumb:active')}{background:linear-gradient(90deg,#1a8fb5,#bdf3ff 45%,#36d6ff 70%,#1a8fb5)}
+${sel('::-webkit-scrollbar-button')}{display:none;width:0;height:0}
+${sel('::-webkit-scrollbar-corner')}{background:transparent}`;
+  (document.head || document.documentElement).appendChild(st);
+})();

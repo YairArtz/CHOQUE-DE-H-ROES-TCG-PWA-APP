@@ -11,12 +11,36 @@ function nxSocialCederControl(){
 function nxSocialRestaurarControl(){if(NX_CIUD_GP_PROPIO&&window.GP_PAUSA===NX_CIUD_GP_PROPIO)window.GP_PAUSA=NX_CIUD_GP_ANTES;NX_CIUD_GP_PROPIO=null;NX_CIUD_GP_ANTES=null;}
 let NX_SOCIAL_TESTERS=new Set(), NX_SOCIAL_TESTERS_LISTA=false, NX_SOCIAL_AUTORIZANDO=false, NX_SOCIAL_ACCESO=null;
 function nxSocialId(){try{return String(sesionJug()?.id||'').trim().toUpperCase()}catch(e){return ''}}
-function nxSocialHabilitado(){try{return !DEMO&&NX_SOCIAL_TESTERS_LISTA&&NX_SOCIAL_TESTERS.has(nxSocialId())}catch(e){return false}}
+// v492 · El Distrito queda abierto a todos los jugadores con ID oficial (también en la demo). Basta iniciar sesión con
+//        el PIN en Mi Perfil. Para volver a dejarlo solo para testers, cambia NX_SOCIAL_PUBLICO a false.
+const NX_SOCIAL_PUBLICO=true;
+function nxSocialIdValida(){return /^CHH-[0-9]+$/.test(nxSocialId())}
+function nxSocialHabilitado(){try{return nxSocialIdValida()&&(NX_SOCIAL_PUBLICO||(NX_SOCIAL_TESTERS_LISTA&&NX_SOCIAL_TESTERS.has(nxSocialId())))}catch(e){return false}}
+function nxSocialVisible(){try{return NX_SOCIAL_PUBLICO||nxSocialHabilitado()}catch(e){return false}}
+// v492 · Establecimientos que se abren conforme avanzas en la Aventura (la Arena y la Taberna están desde el inicio).
+//        sector = id del distrito de la Aventura en mapa.txt. En la demo, lo que queda fuera de demo_distritos se anuncia
+//        como versión completa. Las portadas escondidas también aparecen por sector.
+const NX_DIST_LUGARES=[
+ {id:'arena',nombre:'Arena Heroica',ic:'🃏',txt:'Choques amistosos'},
+ {id:'taberna',nombre:'La Taberna',ic:'🍺',txt:'Memoria multiversal'},
+ {id:'academia',nombre:'La Academia',ic:'🎓',txt:'Reglamento y Ojo Certero',sector:'puerta',cerrado:'La Academia aún no abre sus aulas, {heroe}.'},
+ {id:'atelier',nombre:'Taller de Reliquias',ic:'🧩',txt:'Restauración de reliquias',sector:'mercado',cerrado:'El Taller sigue cerrado, {heroe}: todavía no llegan las reliquias que restauramos aquí.'},
+ {id:'archivo_verde',nombre:'El Archivo',ic:'📚',txt:'Códice de Héroes y Galería de portadas',sector:'archivos',cerrado:'El Archivo todavía está ordenando sus tomos, {heroe}.'},
+ {id:'posada',nombre:'La Posada',ic:'🛏',txt:'Retos semanales, trofeos y descanso',sector:'santuario',cerrado:'La Posada aún no recibe viajeros, {heroe}: estamos preparando las habitaciones.'},
+ {id:'forja',nombre:'Forja Dimensional',ic:'🔨',txt:'Temple perfecto y fundición',sector:'fortaleza',cerrado:'La Forja todavía está fría, {heroe}.'}];
+const NX_PORTADAS_SECTOR={fur:'puerta',codice4:'puerta',koatl_rayah:'puerta',bb5:'mercado',fatima:'mercado',meteorix1:'mercado',koatl1:'archivos',seriky:'archivos',coloso:'archivos',koatl_fear:'santuario',xiuh1:'santuario',fear:'santuario',cristal1:'fortaleza',errante:'fortaleza',bb6:'fortaleza'};
+function nxSectorAbierto(sec){if(!sec)return true;try{if(EDITOR)return true;const d=DIST.find(x=>x.id===sec);return !d||distritoAbierto(d)}catch(e){return true}}
+function nxDistLugar(id){return NX_DIST_LUGARES.find(x=>x.id===id)||null}
+function nxDistAbierto(id){const l=nxDistLugar(id);return !l||nxSectorAbierto(l.sector)}
+function nxDistRequisito(id){const l=nxDistLugar(id);if(!l||!l.sector)return '';try{if(DEMO&&!DEMO_D.has(l.sector))return 'Versión completa';const d=DIST.find(x=>x.id===l.sector);return 'Se abre en '+String(d?.nombre||l.sector)}catch(e){return ''}}
+function nxDistCerrados(){const r={};for(const l of NX_DIST_LUGARES){if(!l.sector||nxDistAbierto(l.id))continue;let fin;try{fin=DEMO&&!DEMO_D.has(l.sector)?'Esta parte del Distrito llega con la versión completa del Modo Aventura.':'Abriremos cuando llegues a '+String(DIST.find(x=>x.id===l.sector)?.nombre||l.sector)+' en la Aventura. ¡Te espero!'}catch(e){fin='Abriremos más adelante en tu Aventura.'}r[l.id]=l.cerrado+'|'+fin}return r}
+function nxDistCandado(id){if(nxDistAbierto(id))return false;const l=nxDistLugar(id);try{toast('🔒 '+l.nombre+' · '+nxDistRequisito(id))}catch(e){}return true}
+function nxPortadaVisible(o){return !!o&&nxSectorAbierto(NX_PORTADAS_SECTOR[o.id])}
 function nxSocialTestersConfig(lista){
  NX_SOCIAL_TESTERS=new Set((Array.isArray(lista)?lista:[]).map(x=>String(x).trim().toUpperCase()).filter(x=>/^CHH-[0-9]+$/.test(x)));NX_SOCIAL_TESTERS_LISTA=true;
  const menu=document.getElementById('sMenu');const btn=document.getElementById('mnCiudadela');
- if(btn&&!nxSocialHabilitado())btn.remove();
- else if(!btn&&menu?.classList.contains('on')&&nxSocialHabilitado()&&typeof pintarMenu==='function'){pintarMenu()}
+ if(btn&&!nxSocialVisible())btn.remove();
+ else if(!btn&&menu?.classList.contains('on')&&nxSocialVisible()&&typeof pintarMenu==='function'){pintarMenu()}
 }
 async function nxSocialLeerTesters(){try{const r=await fetch('assets/nexotlan/testers.txt',{cache:'no-cache'});if(!r.ok)throw Error('Lista no disponible');nxSocialTestersConfig((await r.text()).split(/\r?\n/).map(x=>x.replace(/#.*/,'').trim()))}catch(e){if(!NX_SOCIAL_TESTERS_LISTA)nxSocialTestersConfig([])}}
 // Repaired PC HTML has no boot hook. This fetch also covers it without changing its access patch.
@@ -34,11 +58,11 @@ let NX_R14_FALLBACK=false, NX_R14_PARTIDA=null, NX_R14_SLOT=-1;
 function nxR14Registro(){const r=S?.distrito_r14;return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}
 function nxR14Cofres(){const r=nxR14Registro();return NX_R14_RECOMPENSAS.filter(o=>o.tipo==='cofre'&&r[o.id]===1).length}
 function nxR14Disponibles(){const r=nxR14Registro();return NX_R14_FALLBACK?[]:NX_R14_RECOMPENSAS.filter(o=>r[o.id]!==1).map(({id,tipo,p})=>({id,tipo,p}))}
-function nxR14Escena(){if(NX_R14_FALLBACK)return [];const r=nxR14Registro(),t=nxPortadasTengo();return NX_R14_RECOMPENSAS.filter(o=>o.tipo==='cofre'||r[o.id]!==1).map(({id,tipo,p})=>({id,tipo,p,tomada:r[id]===1})).concat(NX_PORTADAS.filter(o=>o.p&&!t[o.id]).map(o=>({id:'r14_por_'+o.id,tipo:'portada',a:o.a,p:[o.p]})))}
+function nxR14Escena(){if(NX_R14_FALLBACK)return [];const r=nxR14Registro(),t=nxPortadasTengo();return NX_R14_RECOMPENSAS.filter(o=>o.tipo==='cofre'||r[o.id]!==1).map(({id,tipo,p})=>({id,tipo,p,tomada:r[id]===1})).concat(NX_PORTADAS.filter(o=>o.p&&!t[o.id]&&nxPortadaVisible(o)).map(o=>({id:'r14_por_'+o.id,tipo:'portada',a:o.a,p:[o.p]})))}
 function nxR14Cobrar(id,m){
  if(id.startsWith('r14_por_'))return nxPortadaTomar(id,m);
  const ack=(ok,txt='',retirar=ok)=>NX_CIUD_SESSION?.send({tipo:'recompensa_r14',id,ok,retirar,txt,cofres_r14:nxR14Cofres()});
- if(!NX_CIUD_SESSION||!S||NX_R14_FALLBACK||S!==NX_R14_PARTIDA||SLOT!==NX_R14_SLOT||DEMO||EDITOR||!nxSocialHabilitado()||NX_SOCIAL_ACCESO?.auth?.currentUser?.uid!==nxSocialId()||NX_CIUD_RETORNO||NX_CIUD_CARGA||NX_CIUD_PAUSA||NX_CIUD_PORTAL||NX_CIUD_AR_PARTIDA||NX_CIUD_DIALOGO||NX_CIUD_CHAT){ack(false);return false}
+ if(!NX_CIUD_SESSION||!S||NX_R14_FALLBACK||S!==NX_R14_PARTIDA||SLOT!==NX_R14_SLOT||EDITOR||!nxSocialHabilitado()||NX_SOCIAL_ACCESO?.auth?.currentUser?.uid!==nxSocialId()||NX_CIUD_RETORNO||NX_CIUD_CARGA||NX_CIUD_PAUSA||NX_CIUD_PORTAL||NX_CIUD_AR_PARTIDA||NX_CIUD_DIALOGO||NX_CIUD_CHAT){ack(false);return false}
  const o=NX_R14_RECOMPENSAS.find(x=>x.id===id),p=m?.pos;
  if(!o||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||!o.p.some(q=>Math.hypot(q[0]-p[0],q[2]-p[2])<=1.8&&Math.abs(q[1]-p[1])<=.85)){ack(false);return false}
  const r=nxR14Registro();if(r[id]===1){ack(false,'',true);return false}
@@ -56,9 +80,9 @@ function nxR14Cobrar(id,m){
 // v489 · Recoger una portada escondida: se guarda en S.distrito_act.portadas y se muestra en grande.
 function nxPortadaTomar(id,m){
  const ack=(ok,txt='',retirar=ok)=>NX_CIUD_SESSION?.send({tipo:'recompensa_r14',id,ok,retirar,txt,cofres_r14:nxR14Cofres()});
- if(!NX_CIUD_SESSION||!S||NX_R14_FALLBACK||S!==NX_R14_PARTIDA||SLOT!==NX_R14_SLOT||DEMO||EDITOR||!nxSocialHabilitado()||NX_SOCIAL_ACCESO?.auth?.currentUser?.uid!==nxSocialId()||NX_CIUD_RETORNO||NX_CIUD_CARGA||NX_CIUD_PAUSA||NX_CIUD_PORTAL||NX_CIUD_AR_PARTIDA||NX_CIUD_DIALOGO||NX_CIUD_CHAT){ack(false);return false}
+ if(!NX_CIUD_SESSION||!S||NX_R14_FALLBACK||S!==NX_R14_PARTIDA||SLOT!==NX_R14_SLOT||EDITOR||!nxSocialHabilitado()||NX_SOCIAL_ACCESO?.auth?.currentUser?.uid!==nxSocialId()||NX_CIUD_RETORNO||NX_CIUD_CARGA||NX_CIUD_PAUSA||NX_CIUD_PORTAL||NX_CIUD_AR_PARTIDA||NX_CIUD_DIALOGO||NX_CIUD_CHAT){ack(false);return false}
  const o=NX_PORTADAS.find(x=>'r14_por_'+x.id===id),p=m?.pos;
- if(!o||!o.p||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.hypot(o.p[0]-p[0],o.p[2]-p[2])>1.8||Math.abs(o.p[1]-p[1])>.85){ack(false);return false}
+ if(!o||!o.p||!nxPortadaVisible(o)||!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||Math.hypot(o.p[0]-p[0],o.p[2]-p[2])>1.8||Math.abs(o.p[1]-p[1])>.85){ack(false);return false}
  if(nxPortadasTengo()[o.id]){ack(false,'',true);return false}
  const ant=S.distrito_act,u=S.u;
  try{const e=JSON.parse(JSON.stringify(S.distrito_act&&typeof S.distrito_act==='object'?S.distrito_act:{}));e.portadas=e.portadas&&typeof e.portadas==='object'?e.portadas:{};e.portadas[o.id]=Date.now();
@@ -96,6 +120,7 @@ window.nxPortadaAviso=nxPortadaAviso;
 function nxSocialRopa(){try{return ropaJSON()||null}catch(e){console.warn("Distrito: ropa no disponible",e);return null}}
 async function nxSocialAbrir(pos=null){
  if(!Array.isArray(pos))pos=null;
+ if(S&&!NX_SOCIAL_AUTORIZANDO&&!nxSocialHabilitado()){toast(nxSocialIdValida()?'🔒 Distrito Convergente: tu ID aún no tiene acceso.':'🔒 Distrito Convergente: inicia sesión con tu ID oficial y tu PIN en Mi Perfil para entrar.');return}
  if(!S||!nxSocialHabilitado()||NX_SOCIAL_AUTORIZANDO)return;
  NX_SOCIAL_AUTORIZANDO=true;const id=nxSocialId(),btn=document.getElementById('mnCiudadela');if(btn)btn.disabled=true;
  let acceso;
@@ -104,8 +129,8 @@ async function nxSocialAbrir(pos=null){
  }catch(e){toast('🔒 Distrito Convergente: '+String(e?.message||e).slice(0,130));return}finally{NX_SOCIAL_AUTORIZANDO=false;if(btn)btn.disabled=false}
  nxSocialCerrar(true);NX_SOCIAL_ACCESO=acceso;nxActCargar().catch(()=>{});NX_R14_PARTIDA=S;NX_R14_SLOT=SLOT;if(!pos){NX_CIUD_METRICAS=[];NX_CIUD_TRANSICIONES=[];}NX_CIUD_PAUSA_T=-Infinity;try{window.nxPaso?.("__pre");nxSocialPrecargarVoces()}catch(e){};musica("assets/nexotlan/musica/atrio.mp3");nxSocialInicioCarga('inicio');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();
  const f=document.getElementById('nxSocialFrame'),m=document.getElementById('nxSocialMetrica');m.textContent='Cargando…';
- NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onAgua:nxSocialAgua,onDescansar:nxSocialDescansar,onVozHeroe:on=>{try{vozMusica(on)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
- f.src='social/index-r20t.html?v=490r20t';nxSocialCrearPausa();
+ NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),cerrados:nxDistCerrados(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onAgua:nxSocialAgua,onDescansar:nxSocialDescansar,onVozHeroe:on=>{try{vozMusica(on)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
+ f.src='social/index-r20u.html?v=492r20u';nxSocialCrearPausa();
 }
 let NX_CIUD_RETORNO=null,NX_CIUD_VOLVER_ORIGINAL=null,NX_CIUD_SERVICIO=null,NX_CIUD_SUSPENDIDO=false,NX_CIUD_CARGA=null;
 const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -147,7 +172,8 @@ function nxSocialRegreso(){
 }
 async function nxSocialServicio(id,m={}){
  if(id.startsWith('r14_')){nxR14Cobrar(id,m);return}
- if(!NX_CIUD_SESSION||!S||DEMO||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;
+ if(!NX_CIUD_SESSION||!S||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;
+ if(nxDistCandado(id))return;      // v492 · establecimiento aún cerrado en la Aventura
  if(id==='academia'){await nxAcademiaServicio(m);return;}
  if(id==='taberna'||id==='atelier'||id==='archivo_verde'||id==='posada'||id==='forja'){await nxActServicio(id,m);return;}
  if(id==='sitho'||id==='modista'){
@@ -172,7 +198,7 @@ async function nxSocialServicio(id,m={}){
 
 }
 function nxSocialDescargarMetricas(){
- const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v490-r20t',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v493-r20u',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 addEventListener('pagehide',()=>nxSocialCerrar(true));
 
@@ -263,7 +289,7 @@ function nxSocialDibujarMapa(){
 }
 
 // Keep the R6 access repair and all IDs. Only update the displayed label.
-function nxSocialNombre(){const b=document.getElementById('mnCiudadela');if(b&&!nxSocialHabilitado()){b.remove();return;}const t=b?.querySelector('b');if(t&&t.textContent!=='DISTRITO CONVERGENTE')t.textContent='DISTRITO CONVERGENTE';if(b)b.title='Distrito Convergente'}
+function nxSocialNombre(){const b=document.getElementById('mnCiudadela');if(b&&!nxSocialVisible()){b.remove();return;}const t=b?.querySelector('b');if(t&&t.textContent!=='DISTRITO CONVERGENTE')t.textContent='DISTRITO CONVERGENTE';if(b)b.title='Distrito Convergente'}
 function nxSocialInstalarNombre(){const n=document.getElementById('mnOps');if(n){new MutationObserver(nxSocialNombre).observe(n,{childList:true});nxSocialNombre()}const sec=document.getElementById('sSocial');if(sec)sec.setAttribute('aria-label','Distrito Convergente');const f=document.getElementById('nxSocialFrame');if(f)f.title='Distrito Convergente'}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',nxSocialInstalarNombre,{once:true});else nxSocialInstalarNombre();
 const NX_VOZ_CACHE=new Map(), NX_VOZ_ULT=new Map();let NX_VOZ_TURNO=0,NX_VOZ_ACTIVA=null;
@@ -335,14 +361,14 @@ async function nxSocialPartidaArena(ctx){
 // para que cualquier actividad (incluida la Arena) cuente para los encargos del día.
 let NX_ACT_PROMESA=null;
 function nxActCargar(){if(window.nxActRegistrar)return Promise.resolve();if(NX_ACT_PROMESA)return NX_ACT_PROMESA;
- NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=490a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+ NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=492a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
 function nxActEvento(ev,datos){nxActCargar().then(()=>window.nxActRegistrar?.(ev,datos)).catch(e=>console.warn('Encargos',e))}
 async function nxActServicio(id,m){if(!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;try{await nxActCargar();if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxActAbrir(id,m);}catch(e){console.warn('Actividad',e);if(NX_CIUD_SESSION===ses)toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
 function nxActTitulo(){return String(S?.distrito_act?.titulo_nombre||'').slice(0,32)}
 
 // R19: load the Academy adapter only on interaction.
 let NX_ACADEMIA_IMPORTANDO=false;
-async function nxAcademiaServicio(m){if(NX_ACADEMIA_IMPORTANDO||!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;NX_ACADEMIA_IMPORTANDO=true;try{if(typeof window.nxAcademiaAbrir!=='function'){await new Promise((resolve,reject)=>{const sc=document.createElement('script');let timer;const fin=err=>{clearTimeout(timer);sc.onload=sc.onerror=null;if(err){sc.remove();reject(err)}else resolve()};sc.src='social/academia/servicio-r19.js?v=479a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));timer=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)})}if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxAcademiaAbrir(m);}catch(e){console.warn('Academia',e);if(NX_CIUD_SESSION===ses)toast('Academia no disponible. Intenta nuevamente.');}finally{NX_ACADEMIA_IMPORTANDO=false;}}
+async function nxAcademiaServicio(m){if(NX_ACADEMIA_IMPORTANDO||!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;NX_ACADEMIA_IMPORTANDO=true;try{if(typeof window.nxAcademiaAbrir!=='function'){await new Promise((resolve,reject)=>{const sc=document.createElement('script');let timer;const fin=err=>{clearTimeout(timer);sc.onload=sc.onerror=null;if(err){sc.remove();reject(err)}else resolve()};sc.src='social/academia/servicio-r19.js?v=492a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));timer=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)})}if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxAcademiaAbrir(m);}catch(e){console.warn('Academia',e);if(NX_CIUD_SESSION===ses)toast('Academia no disponible. Intenta nuevamente.');}finally{NX_ACADEMIA_IMPORTANDO=false;}}
 
 // ── v480 · SONIDO DEL AGUA (sintetizado, sin archivos) ──────────────────────────────────────────────────────
 // Godot manda 5 veces por segundo {c, cp, f, fp}: volumen 0–1 y paneo de la cascada y de la fuente más cercanas.
@@ -440,6 +466,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)nxSocialAgu
 // ── v487 · Dormir en una cama de la Posada: pasa un día (como Descansar en la aventura) y deja "bien descansado"
 let NX_DESCANSANDO=false;
 async function nxSocialDescansar(){
+ if(nxDistCandado('posada'))return;
  if(NX_DESCANSANDO||!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;NX_DESCANSANDO=true;
  try{
   await nxActCargar();const r=window.nxActDescansar?.();if(!r||!r.ok){toast(r?.txt||'No se pudo descansar ahora.');return}

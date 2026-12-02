@@ -28,12 +28,17 @@ const NX_ACT_SERVICIOS={
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
  forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'}};      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+// v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
+const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
+ pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};
+function nxActLugarAbierto(k){const l=NX_ACT_LUGAR[k];return !l||typeof nxDistAbierto!=='function'||nxDistAbierto(l)}
+function nxActMisiones(){return NX_ACT_MISIONES.filter(m=>nxActLugarAbierto(m.id))}
 let NX_ACT_ACTIVA=null,NX_ACT_CARGA=null,NX_ACT_IMPORTANDO=false;
 
 function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((r,x)=>(r[x.type]=x.value,r),{});return `${p.year}-${p.month}-${p.day}`;}
 function nxActEstado(){const r=S?.distrito_act;return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}
 function nxActHoy(e=nxActEstado()){const hoy=nxActFecha();return e.dia===hoy?(e.hechas||{}):{};}
-function nxActAutorizado(){return !!(NX_CIUD_SESSION&&S&&S===NX_R14_PARTIDA&&SLOT===NX_R14_SLOT&&!DEMO&&!EDITOR&&nxSocialHabilitado()&&NX_SOCIAL_ACCESO?.auth?.currentUser?.uid===nxSocialId());}
+function nxActAutorizado(){return !!(NX_CIUD_SESSION&&S&&S===NX_R14_PARTIDA&&SLOT===NX_R14_SLOT&&!EDITOR&&nxSocialHabilitado()&&NX_SOCIAL_ACCESO?.auth?.currentUser?.uid===nxSocialId());}
 function nxActCargarScript1(url){return new Promise((resolve,reject)=>{const e=document.createElement('script');let t;const fin=err=>{clearTimeout(t);e.onload=e.onerror=null;if(err){e.remove();reject(err)}else resolve()};e.onload=()=>fin();e.onerror=()=>fin(Error('No se pudo cargar '+url));e.src=url;t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(e)});}
 async function nxActCargarScript(url){try{await nxActCargarScript1(url)}catch(e){await nxSocialEspera(400);await nxActCargarScript1(url+(url.includes('?')?'&':'?')+'r='+Date.now())}}
 function nxActCargarCss(){if(document.getElementById('nxActEstilo27'))return Promise.resolve();return new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.id='nxActEstilo27';l.href='social/compartido/marco-r27.css?v='+NX_ACT_V;const t=setTimeout(()=>reject(Error('Estilos no disponibles')),9000);l.onload=()=>{clearTimeout(t);resolve()};l.onerror=()=>{clearTimeout(t);l.remove();reject(Error('Estilos no disponibles'))};document.head.appendChild(l)});}
@@ -73,9 +78,9 @@ function nxActRegistrar(evento,datos={}){
   else if(evento==='temple'){inc('temples');if((Number(datos.puntos)||0)>=40)inc('temple_s');}
   else if(evento==='choque')inc('choques');
   let monedas=0;
-  const m=NX_ACT_MISIONES.find(x=>x.id===evento);
+  const m=nxActMisiones().find(x=>x.id===evento);
   if(m&&!e.hechas[evento]){e.hechas[evento]=1;monedas+=m.premio;msgMision=`Encargo cumplido: +${m.premio}`;}
-  if(!e.completo&&NX_ACT_MISIONES.every(x=>e.hechas[x.id])){e.completo=true;inc('dias_completos');completo=true;}
+  if(!e.completo&&nxActMisiones().every(x=>e.hechas[x.id])){e.completo=true;inc('dias_completos');completo=true;}
   const pid=datos.premioId;
   if(pid&&Number.isInteger(datos.premio)&&datos.premio>0&&datos.premio<=15&&e.premios[pid]!==hoy){e.premios[pid]=hoy;premioAct=datos.premio;monedas+=premioAct;
    if(e.descanso===hoy&&e.descanso_usado!==hoy){bonoDesc=Math.ceil(premioAct*.5);monedas+=bonoDesc;e.descanso_usado=hoy;}}      // v487 · bien descansado: +50 %
@@ -109,7 +114,7 @@ function nxActCartasExp(exp,n){
 // Cartas para los minijuegos: solo premiables (sin Ateotl, BOSS ni expansiones prohibidas), personaje o amalgama.
 function nxActCartas(n){
  const vistos=new Set(),out=[];
- try{for(const id of Object.keys(CARD)){const c=CARD[id];if(!c||!(c.tipo==='pj'||c.tipo==='amalgama'))continue;if(typeof premiable==='function'&&!premiable(id))continue;
+ try{for(const id of Object.keys(CARD)){const c=CARD[id];if(!c||!(c.tipo==='pj'||c.tipo==='amalgama'))continue;if(typeof premiable==='function'&&!premiable(id))continue;if(DEMO&&typeof esSecreta==='function'&&esSecreta(id))continue;      /* v492 · la demo no tiene Secretas */
   const nom=String(c.nombre||'');if(!nom||/ateotl/i.test(nom)||vistos.has(nom))continue;const img=cartaImg(id,true);if(!img)continue;vistos.add(nom);out.push({id,nombre:nom,tipo:c.tipo,img});}}catch(e){console.warn('Actividades: catálogo',e)}
  for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
  return out.slice(0,n);
@@ -156,10 +161,12 @@ async function nxActAbrir(id,m){
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.
 function nxActPintarProgreso(host){
  if(!host||!S)return;const e=nxActEstado(),h=nxActHoy(e),cont=e.cont||{};
- const hechas=NX_ACT_MISIONES.filter(m=>h[m.id]).length,total=NX_ACT_MISIONES.reduce((a,m)=>a+m.premio,0),ganado=NX_ACT_MISIONES.reduce((a,m)=>a+(h[m.id]?m.premio:0),0);
+ const MIS=nxActMisiones(),hechas=MIS.filter(m=>h[m.id]).length,total=MIS.reduce((a,m)=>a+m.premio,0),ganado=MIS.reduce((a,m)=>a+(h[m.id]?m.premio:0),0);
  const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- host.innerHTML=`<div class="mp-sub">ENCARGOS DEL DÍA · ${hechas}/${NX_ACT_MISIONES.length} · <i class="mn"></i> ${ganado}/${total}</div>
- <div class="nx-act-lista">${NX_ACT_MISIONES.map(m=>`<div class="nx-act-mis${h[m.id]?' ok':''}"><b>${h[m.id]?'✔':'◇'}</b><span>${esc2(m.txt)}</span><em><i class="mn"></i> ${m.premio}</em></div>`).join('')}</div>
+ host.innerHTML=`<div class="mp-sub">ENCARGOS DEL DÍA · ${hechas}/${MIS.length} · <i class="mn"></i> ${ganado}/${total}</div>
+ <div class="nx-act-lista">${MIS.map(m=>`<div class="nx-act-mis${h[m.id]?' ok':''}"><b>${h[m.id]?'✔':'◇'}</b><span>${esc2(m.txt)}</span><em><i class="mn"></i> ${m.premio}</em></div>`).join('')}</div>
+ <div class="mp-sub">ESTABLECIMIENTOS · se abren al avanzar en la Aventura</div>
+ <div class="nx-act-lista">${(typeof NX_DIST_LUGARES!=='undefined'?NX_DIST_LUGARES:[]).map(l=>{const ok=nxDistAbierto(l.id);return `<div class="nx-act-mis nx-act-lug${ok?' ok':' lock'}"><b>${ok?esc2(l.ic):'🔒'}</b><span><strong>${esc2(l.nombre)}</strong> · ${esc2(l.txt)}${ok?'':`<small>${esc2(nxDistRequisito(l.id))}</small>`}</span><em>${ok?'ABIERTO':'CERRADO'}</em></div>`}).join('')}</div>
  <div class="mp-sub">TÍTULOS · se muestran en tu ficha del Distrito</div>
  <div class="nx-act-tit">${NX_ACT_TITULOS.map(t=>{const v=Math.min(t.meta,Number(cont[t.k])||0),ok=v>=t.meta,on=e.titulo===t.id;return `<button class="nx-act-t${ok?' ok':''}${on?' on':''}" data-tit="${t.id}" ${ok?'':'disabled'}><b>${esc2(t.nombre)}</b><small>${ok?(on?'EN USO':'ELEGIR'):esc2(t.req)}</small><span class="nx-act-bar"><i style="width:${v/t.meta*100}%"></i></span><em>${v}/${t.meta}</em></button>`}).join('')}</div>`;
  host.querySelectorAll('[data-tit]').forEach(b=>b.onclick=()=>{const id=b.dataset.tit;const act=nxActEstado().titulo===id;if(nxActElegirTitulo(act?'':id)){nxActPintarProgreso(host);try{toast(act?'Título retirado':'🏅 Título en uso: '+NX_ACT_TITULOS.find(t=>t.id===id).nombre)}catch(_){}}});
@@ -169,6 +176,8 @@ function nxActPintarProgreso(host){
 #mPausa .nx-act-mis{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:7px 10px;background:rgba(8,17,42,.65);border-left:3px solid #36d6ff;font:600 clamp(12px,1.3vw,15px) Rajdhani,system-ui,sans-serif;color:#dbe6ff}
 #mPausa .nx-act-mis b{color:#36d6ff;font-size:14px}#mPausa .nx-act-mis em{font:700 11px Orbitron,monospace;color:#ffd166;font-style:normal;white-space:nowrap}
 #mPausa .nx-act-mis.ok{border-left-color:#2ee59d;color:#a9f5d4}#mPausa .nx-act-mis.ok b{color:#2ee59d}#mPausa .nx-act-mis.ok span{text-decoration:line-through;opacity:.8}
+#mPausa .nx-act-lug span{text-decoration:none!important;opacity:1!important}#mPausa .nx-act-lug strong{font-weight:700;color:#fff}#mPausa .nx-act-lug.ok em{color:#2ee59d}
+#mPausa .nx-act-lug.lock{border-left-color:#6b7a9c;color:#8ea3c4}#mPausa .nx-act-lug.lock b{color:#8ea3c4;font-size:12px}#mPausa .nx-act-lug.lock strong{color:#b9c6e0}#mPausa .nx-act-lug.lock em{color:#8ea3c4}#mPausa .nx-act-lug small{display:block;margin-top:2px;font:700 10px Orbitron,monospace;letter-spacing:.06em;color:#ffb347}
 #mPausa .nx-act-tit{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin:4px 0 12px}
 #mPausa .nx-act-t{position:relative;display:grid;gap:3px;text-align:left;padding:8px 10px 8px;min-height:64px;background:rgba(8,17,42,.65);border:1px solid rgba(70,120,200,.4);color:#8ea3c4;cursor:default}
 #mPausa .nx-act-t b{font:700 12px Orbitron,monospace;letter-spacing:.04em}#mPausa .nx-act-t small{font:600 12px Rajdhani,system-ui,sans-serif;opacity:.9}
@@ -190,7 +199,7 @@ const NX_ACT_SEMANALES=[
  {id:'s_ojo',txt:'Identifica 20 cartas en Ojo Certero',k:'ojo_aciertos',meta:20,premio:20},
  {id:'s_dias',txt:'Completa todos los encargos del día 2 veces',k:'dias_completos',meta:2,premio:30}];
 function nxActSemana(){const [y,m,d]=nxActFecha().split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d));const dw=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dw+3);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,4));const w=1+Math.round(((t-y0)/864e5-3+((y0.getUTCDay()+6)%7))/7);return t.getUTCFullYear()+'-S'+String(w).padStart(2,'0');}
-function nxActRetosDe(sem){let h=2166136261;for(const ch of sem){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const a=NX_ACT_SEMANALES.slice();for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>13),1103515245)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3);}
+function nxActRetosDe(sem){let h=2166136261;for(const ch of sem){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}const a=NX_ACT_SEMANALES.filter(r=>nxActLugarAbierto(r.k));for(let i=a.length-1;i>0;i--){h=Math.imul(h^(h>>>13),1103515245)>>>0;const j=h%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,3);}
 function nxActSemanal(){
  const sem=nxActSemana(),e=nxActEstado();let w=e.sem;
  if(!w||w.id!==sem){const base={};NX_ACT_SEMANALES.forEach(r=>base[r.k]=Number((e.cont||{})[r.k])||0);nxActGuardar(x=>{x.sem={id:sem,base,cobrado:{}};return 0});w=nxActEstado().sem||{id:sem,base,cobrado:{}};}

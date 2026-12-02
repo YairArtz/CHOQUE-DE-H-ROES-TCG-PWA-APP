@@ -11,3 +11,28 @@
 #juego{image-rendering:pixelated;object-fit:contain}.visor{background:#000}.menu.pantalla-retro{padding:0;gap:0;background:transparent;display:block}.menu.pantalla-retro::before{display:none}.pantalla-retro .arte-victoria{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#170920}.pantalla-retro .retro-confirmar{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:4}.pantalla-retro .retro-confirmar:focus-visible{opacity:1;color:transparent;background:transparent;border:2px solid #e4d6ff;box-shadow:none;text-shadow:none}.marco:has(.pantalla-retro){background:#000}#arcade:fullscreen .marco{height:100%;border:0;grid-template-rows:0 minmax(0,1fr) 0}#arcade:fullscreen .cabecera,#arcade:fullscreen .pie{visibility:hidden;overflow:hidden;padding:0}#arcade:fullscreen .visor{border:0}#arcade:fullscreen #mandos{position:absolute;inset:0;pointer-events:none;justify-content:space-between;align-items:flex-end}#arcade:fullscreen #mandos button{pointer-events:auto}
 
 .mandos-activos:has(.pantalla-retro) #mandos{display:none}.mandos-activos:has(.pantalla-retro) .marco{height:100%}
+
+/* v2.5 · Controles táctiles translúcidos, mismo estilo del stick del Modo Aventura (blanco 8% + borde blanco, pomo cian).
+   Stick flotante en la mitad izquierda + 3 botones (el anfitrión gira la vista si el teléfono está vertical). */
+.zona-stick{position:relative;flex:none;width:140px;height:140px;touch-action:none;pointer-events:auto}
+.stick{position:absolute;left:0;bottom:0;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);pointer-events:none;opacity:.55;transition:opacity .15s}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(54,214,255,.55);border:2px solid rgba(255,255,255,.7);transition:transform .08s}
+.stick.activo{opacity:1;bottom:auto}.stick.activo i{transition:none}
+.mandos-activos #mandos .acciones button{border-radius:50%;width:62px;height:62px;padding:0;font-size:10px;letter-spacing:.06em;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);box-shadow:none;text-shadow:0 1px 2px #000}
+.mandos-activos #mandos .acciones button[data-control=salto]{border-color:rgba(255,209,102,.75);color:#ffe3a3}
+.mandos-activos #mandos .acciones button[data-control=ataque]{border-color:rgba(67,214,165,.75);color:#aaf5dc}
+.mandos-activos #mandos .acciones button[data-control=giro]{border-color:rgba(204,85,255,.7);color:#ecc4ff}
+.mandos-activos #mandos .acciones button.presionado{background:rgba(54,214,255,.45);border-color:#fff;color:#fff;transform:scale(.94);box-shadow:none}
+@media (pointer:coarse) and (orientation:landscape),(max-height:440px) and (orientation:landscape){
+.mandos-activos #mandos{padding:0 max(14px,env(safe-area-inset-right)) 16px max(14px,env(safe-area-inset-left));align-items:flex-end}
+.mandos-activos .zona-stick{position:absolute;left:0;top:22%;bottom:0;width:46%;height:auto}
+.mandos-activos .stick{left:max(18px,env(safe-area-inset-left));bottom:18px}
+.mandos-activos .acciones{display:grid;grid-template-columns:62px 62px;grid-template-rows:62px 62px;gap:8px 10px;align-items:center;margin-left:auto}
+.mandos-activos #mandos .acciones button{width:62px;height:62px}
+.mandos-activos .acciones button[data-control=giro]{grid-column:2;grid-row:1}
+.mandos-activos .acciones button[data-control=ataque]{grid-column:1;grid-row:2}
+.mandos-activos .acciones button[data-control=salto]{grid-column:2;grid-row:2;width:70px!important;height:70px!important}
+.mandos-activos .pie span:last-child{visibility:hidden}}
+@media (max-height:360px) and (orientation:landscape){.stick{width:112px;height:112px}.stick i{width:46px;height:46px;margin:-23px 0 0 -23px}.mandos-activos #mandos .acciones button{width:54px!important;height:54px!important}.mandos-activos .acciones{grid-template-columns:54px 54px;grid-template-rows:54px 54px}}
+/* con un menú abierto la zona del stick no estorba a los botones del menú */
+#arcade:has(#menu.visible) .zona-stick{pointer-events:none}

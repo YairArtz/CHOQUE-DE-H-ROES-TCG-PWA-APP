@@ -22,6 +22,7 @@ const NX_ACT_TITULOS=[
  {id:'erudito',nombre:'Erudito del Códice',req:'Desbloquea 30 biografías del Códice de Héroes',k:'biografias',meta:30},
  {id:'herrero',nombre:'Maestro Herrero',req:'Templa 10 piezas en la Forja',k:'temples',meta:10},
  {id:'fundidor',nombre:'Alquimista de la Fundición',req:'Funde 10 cartas en la Forja',k:'fundiciones',meta:10},
+ {id:'arcadero',nombre:'Leyenda del Arcade',req:'Vence 3 veces al jefe de Koatl en el Arcade Nexotlan',k:'arcade',meta:3},
  {id:'campeon',nombre:'Campeón Convergente',req:'Participa en 10 Choques amistosos',k:'choques',meta:10},
  {id:'constante',nombre:'Constancia Heroica',req:'Completa todos los encargos del día en 5 días',k:'dias_completos',meta:5}];
 const NX_ACT_SERVICIOS={
@@ -29,7 +30,8 @@ const NX_ACT_SERVICIOS={
  atelier:{js:'social/reliquias/rompecabezas-r22.js',global:'NXReliquias',pos:[69,21.6,-78.1],evento:'reliquia',premioId:'reliquia',expansion:'ancestros'},
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
- forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'}};      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+ forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'},
+ arcade_koatl:{js:'social/arcades/arcade-r35.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'}};      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 // v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
 const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
  pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};
@@ -155,9 +157,54 @@ async function nxActAbrir(id,m){
    sonido:nxActSonido,
    datos:nxActDatos,semanal:nxActSemanal,mudo:()=>{try{return !!MUTE}catch(_){return false}},fundibles:nxActFundibles,fundir:nxActFundir,archivo:nxActArchivo,cobrarSemanal:nxActCobrarSemanal,trofeos:nxActTrofeos,
    finalizar:async d=>{if(!NX_ACT_ACTIVA||NX_CIUD_SERVICIO!==id)return {ok:false,txt:'Sesión terminada.'};return nxActRegistrar(cfg.evento,{premioId:cfg.premioId,premio:Number(d?.premio)||0,aciertos:Number(d?.aciertos)||0,puntos:Number(d?.puntos)||0});},
+   juego:cfg.juego||'',arcade:r=>NX_ACT_ACTIVA&&NX_CIUD_SERVICIO===id?nxActArcade(r,cfg.juego):{ok:false},
    salir:()=>{if(NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO)nxSocialRegreso();}});
   NX_ACT_CARGA=null;await nxSocialTerminarCarga(false);
  }catch(e){console.warn('Actividad del Distrito',e);NX_ACT_CARGA=null;if(NX_CIUD_SESSION===session&&NX_CIUD_SERVICIO===id&&NX_CIUD_RETORNO){nxSocialRegreso();toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
+}
+
+// v497 · ARCADE NEXOTLAN · El resultado del minijuego es telemetría del cliente: se valida contra el contrato del juego,
+// se deduplica por id de partida y se acredita con tope diario de monedas recogidas (hora del centro de México).
+// v498 · El bono del jefe (+200) se paga SOLO la primera vez que lo vences; después, solo lo que recolectas.
+const NX_ARC_TOPE_DIA=100,NX_ARC_BONO_JEFE=200,NX_ARC_TOPES_NIVEL=[18,44,72,100],NX_ARC_TIEMPO_MIN_VICTORIA=40;
+function nxActArcade(r,juego){
+ if(juego!=='koatl_lite'||!r||typeof r!=='object')return {ok:false};
+ const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ const id=String(r.id_partida||'').slice(0,64);if(!/^[a-z0-9-]{8,64}$/i.test(id))return {ok:false};
+ if(!ent(r.nivel_maximo,1,4)||!ent(r.monedas_recogidas,0,NX_ARC_TOPES_NIVEL[r.nivel_maximo-1])||![0,200].includes(r.bono_jefe)||!ent(r.tiempo,0,36000)||typeof r.completado!=='boolean')return {ok:false};
+ if(r.jefe_vencido!==(r.bono_jefe===200)||r.monedas_azules!==r.monedas_recogidas+r.bono_jefe||!['victoria','derrota','salida'].includes(r.motivo))return {ok:false};
+ const jefe=r.bono_jefe===200&&r.completado&&r.motivo==='victoria'&&r.nivel_maximo===4&&r.tiempo>=NX_ARC_TIEMPO_MIN_VICTORIA;
+ const hoy=nxActFecha();let monedas=0,bono=0,ya=false,victorias=0;
+ const res=nxActGuardar(e=>{
+  const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{};const ids=Array.isArray(a.ids)?a.ids.slice(-40):[];
+  if(ids.includes(id)){ya=true;return 0}
+  if(a.jefe&&!a.jefe_cobrado)a.jefe_cobrado=true;delete a.jefe;      // v497 lo marcaba por día
+  if(a.dia!==hoy){a.dia=hoy;a.monedas=0}
+  monedas=Math.max(0,Math.min(r.monedas_recogidas,NX_ARC_TOPE_DIA-(Number(a.monedas)||0)));
+  bono=jefe&&!a.jefe_cobrado?NX_ARC_BONO_JEFE:0;
+  a.monedas=(Number(a.monedas)||0)+monedas;if(bono)a.jefe_cobrado=true;ids.push(id);a.ids=ids;
+  if(jefe){a.victorias=(Number(a.victorias)||0)+1}a.record=Math.max(Number(a.record)||0,Number.isInteger(r.score)?r.score:0);
+  e.arcade=a;victorias=Number(a.victorias)||0;return monedas+bono;
+ });
+ if(res.ok&&!ya&&jefe){const t=nxActContar('arcade',victorias);if(t)window.NX_ARC_AVISO_TIT='🏅 Nuevo título: '+t.nombre}
+ if(!res.ok||ya)return {ok:!!res.ok&&!ya};
+ const total=monedas+bono;
+ // El aviso se muestra al volver al Distrito (durante el juego el iframe lo taparía).
+ const tx=total>0?'🕹️ Arcade · +'+total+' monedas'+(bono?' (¡bono por vencer al jefe!)':''):r.monedas_recogidas>0?'🕹️ Arcade · Tope del día alcanzado. Vuelve mañana por más monedas.':'';
+ if(tx)window.NX_ARC_AVISO=tx;
+ return {ok:true,monedas:total};
+}
+window.nxActArcade=nxActArcade;
+
+// v498 · Bloque ARCADE NEXOTLAN del panel de Progreso: récord, victorias, monedas de hoy y bono del jefe.
+function nxActArcadeHtml(e,esc2){
+ const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{},hoy=a.dia===nxActFecha()?Number(a.monedas)||0:0,cob=!!(a.jefe_cobrado||a.jefe);
+ const fila=(ic,tit,txt,em,ok)=>`<div class="nx-act-mis nx-act-lug${ok?' ok':''}"><b>${ic}</b><span><strong>${esc2(tit)}</strong> · ${esc2(txt)}</span><em>${esc2(em)}</em></div>`;
+ return `<div class="mp-sub">ARCADE NEXOTLAN · Lonja del Distrito</div><div class="nx-act-lista">
+ ${fila('🕹️','Koatl · Los Túneles Perdidos','Récord '+(Number(a.record)||0).toLocaleString('es-MX')+' pts · '+(Number(a.victorias)||0)+' victorias',(Number(a.victorias)||0)>0?'JUGADO':'NUEVO',(Number(a.victorias)||0)>0)}
+ ${fila('◈','Monedas recolectadas hoy','se suman a tus monedas de Nexotlan',hoy+'/'+NX_ARC_TOPE_DIA,hoy>=NX_ARC_TOPE_DIA)}
+ ${fila('★','Bono del jefe',cob?'Ya lo cobraste: ahora solo cuentan las monedas que recolectas':'+'+NX_ARC_BONO_JEFE+' monedas la primera vez que vences al jefe',cob?'COBRADO':'+'+NX_ARC_BONO_JEFE,cob)}
+ ${fila('▣','Mostroscopy','Nueva máquina en camino','PRÓXIMAMENTE',false)}</div>`;
 }
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.
@@ -170,6 +217,7 @@ function nxActPintarProgreso(host){
  <div class="nx-act-lista">${MIS.map(m=>`<div class="nx-act-mis${h[m.id]?' ok':''}"><b>${h[m.id]?'✔':'◇'}</b><span>${esc2(m.txt)}</span><em><i class="mn"></i> ${m.premio}</em></div>`).join('')}</div>
  <div class="mp-sub">ESTABLECIMIENTOS · se abren al avanzar en la Aventura</div>
  <div class="nx-act-lista">${(typeof NX_DIST_LUGARES!=='undefined'?NX_DIST_LUGARES:[]).map(l=>{const ok=nxDistAbierto(l.id);return `<div class="nx-act-mis nx-act-lug${ok?' ok':' lock'}"><b>${ok?esc2(l.ic):'🔒'}</b><span><strong>${esc2(l.nombre)}</strong> · ${esc2(l.txt)}${ok?'':`<small>${esc2(nxDistRequisito(l.id))}</small>`}</span><em>${ok?'ABIERTO':'CERRADO'}</em></div>`}).join('')}</div>
+ ${nxActArcadeHtml(e,esc2)}
  <div class="mp-sub">TÍTULOS · se muestran en tu ficha del Distrito</div>
  <div class="nx-act-tit">${NX_ACT_TITULOS.map(t=>{const v=Math.min(t.meta,Number(cont[t.k])||0),ok=v>=t.meta,on=e.titulo===t.id;return `<button class="nx-act-t${ok?' ok':''}${on?' on':''}" data-tit="${t.id}" ${ok?'':'disabled'}><b>${esc2(t.nombre)}</b><small>${ok?(on?'EN USO':'ELEGIR'):esc2(t.req)}</small><span class="nx-act-bar"><i style="width:${v/t.meta*100}%"></i></span><em>${v}/${t.meta}</em></button>`}).join('')}</div>`;
  host.querySelectorAll('[data-tit]').forEach(b=>b.onclick=()=>{const id=b.dataset.tit;const act=nxActEstado().titulo===id;if(nxActElegirTitulo(act?'':id)){nxActPintarProgreso(host);try{toast(act?'Título retirado':'🏅 Título en uso: '+NX_ACT_TITULOS.find(t=>t.id===id).nombre)}catch(_){}}});

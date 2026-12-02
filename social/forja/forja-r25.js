@@ -4,7 +4,7 @@
    FUNDICIÓN: 3 copias sobrantes de la misma rareza → 1 carta al azar de la rareza siguiente (la regla vive en
    actividades-r27.js: api.fundibles / api.fundir). Toda la escena se dibuja con código en un <canvas>. */
 (function(root){'use strict';
-const UI='489a',PIEZAS=3,GOLPES=5,MAXP=PIEZAS*GOLPES*3;
+const UI='490a',PIEZAS=3,GOLPES=5,MAXP=PIEZAS*GOLPES*3;
 const PIEZA=[{n:'DAGA',L:215,h:17,tip:62},{n:'ESPADA',L:285,h:15,tip:74},{n:'MANDOBLE',L:318,h:20,tip:82}];
 const RITMO=[{per:1.7,w:.115,pw:.032},{per:1.35,w:.095,pw:.027},{per:1.08,w:.08,pw:.022}];
 const RZ=[null,{n:'COMÚN',c:'#c3cde2'},{n:'RARA',c:'#36d6ff'},{n:'JOYA',c:'#ffd166'}];

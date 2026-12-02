@@ -1,6 +1,6 @@
 /* NEXOTLÁN 487 · Posada de los Viajeros · Tablón de la semana y Sala de trofeos. */
 (function(root){'use strict';
-const UI='489a';
+const UI='490a';
 function montar(host,api){
   const M=root.NXMarco.crear(host,{titulo:'POSADA DE LOS VIAJEROS',sub:'DISTRITO CONVERGENTE',clase:'posada',salir:api.salir});
   const {node,btn,panel,focus,hud}=M;
@@ -42,7 +42,7 @@ function montar(host,api){
     if(!d.boss.length)bl.append(node('p','','Aún no hay cartas BOSS en esta aventura.'));
     d.boss.forEach(x=>{const c=node('div','pos-carta'+(x.tiene?'':' oculta'));const im=node('div','pos-img');if(x.img)im.style.backgroundImage=`url("${x.img}")`;else im.append(node('span','','?'));c.append(im,node('b','',x.nombre),node('small','',x.de));bl.append(c)});
     der.append(bl);cols.append(izq,der);p.append(cols);
-    const acc=node('div','nxm-actions');const v=btn('VOLVER AL TABLÓN',tablon,true);acc.append(v,btn('VOLVER AL DISTRITO',M.salir));p.append(acc);focus(v);
+    const acc=node('div','nxm-actions');const v=btn('VOLVER AL TABLÓN',tablon,true);acc.append(v,btn('VOLVER AL DISTRITO',M.salir));p.append(acc);focus(v);requestAnimationFrame(()=>{const sc=M.el.querySelector('.nxm-scroll');if(sc)sc.scrollTop=0;});      // v490 · que se vean primero los récords
   }
   tablon();
   return {cerrar:M.cerrar};

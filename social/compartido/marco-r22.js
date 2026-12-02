@@ -36,7 +36,10 @@ function crear(host,o){
     for(const b of list){if(b===cur)continue;const r=b.getBoundingClientRect(),vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy;
       if(dx>0&&vx<8)continue;if(dx<0&&vx>-8)continue;if(dy>0&&vy<8)continue;if(dy<0&&vy>-8)continue;
       const sc=(dx?Math.abs(vx):Math.abs(vy))+(dx?Math.abs(vy):Math.abs(vx))*2.5;if(sc<bs){bs=sc;best=b;}}
-    if(best)focus(best);
+    if(best){focus(best);return;}
+    // v490 · sin botón en esa dirección: desplaza la pantalla (p. ej. récords de la Posada arriba de los botones)
+    if(dy){let sc=cur.parentElement;while(sc&&sc!==el&&!(sc.scrollHeight>sc.clientHeight+4&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+      if(!sc||sc===el)sc=el.querySelector('.nxm-scroll');if(sc)sc.scrollBy({top:dy*sc.clientHeight*.6,behavior:'smooth'});}
   }
   function activar(){const a=document.activeElement;if(a&&el.contains(a)&&typeof a.click==='function')a.click();}
   el.addEventListener('keydown',e=>{if(dead)return;switch(e.key){case 'Escape':e.preventDefault();e.stopPropagation();salir();return;

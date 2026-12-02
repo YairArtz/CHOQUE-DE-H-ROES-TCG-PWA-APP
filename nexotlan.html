@@ -1945,8 +1945,8 @@ body:has(#sTramo.on) .modal:not(#mPausa){backdrop-filter:none!important;-webkit-
 </style>
 <script src="nexotlan-logo.js" defer></script>
 <script src="iconos.js"></script>   <!-- íconos propios (assets/iconos/iconos.txt) -->
-<script src="social-ciudadela.js?v=487"></script>
-<script src="social-nexotlan.js?v=487"></script>
+<script src="social-ciudadela.js?v=491"></script>
+<script src="social-nexotlan.js?v=491"></script>
 <style>#sSocial{position:absolute;inset:0;background:#10132d;min-height:0}#sSocial .nx-social-bar{height:38px;flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px;background:#141024;color:#f5a623;font:600 14px Rajdhani,sans-serif}#sSocial .nx-social-bar button{border:1px solid #cc55ff;border-radius:6px;background:#29183b;color:white;padding:4px 8px;font:600 13px Rajdhani,sans-serif;white-space:nowrap}#nxSocialMetrica{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#nxSocialFrame{display:block;flex:1;min-height:0;width:100%;border:0}
 #sMenu .mn-ops{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#cc55ff transparent}</style>
 </head>
@@ -6820,11 +6820,17 @@ window.GP_CFG = {
   // Stick derecho: recorrer el mapa · LT/RT: zoom · cruceta sin más puntos en esa dirección: mover el mapa
   // En el mapa la cruceta solo salta entre puntos (LB/RB cambian a la barra de arriba o a la ficha)
   ambito: f => f && f.closest && f.closest('#mapa') && mapaLibre() ? $('mapa') : null,
-  stickDerecho: (rx, ry) => { if (!mapaLibre()) return false; $('mapa').scrollBy(rx * 22, ry * 22); return true; },
+  stickDerecho: (rx, ry) => { const pz = panelDesplazable(); if (pz) { pz.scrollBy(0, ry * 26); return true; } if (!mapaLibre()) return false; $('mapa').scrollBy(rx * 22, ry * 22); return true; },
   gatillo: dir => { if (!mapaLibre()) return false; ajustarZoom(ZOOM * (dir > 0 ? 1.12 : 1 / 1.12)); return true; },
-  sinDestino: (dx, dy, f) => { if (!mapaLibre() || !(f && f.closest && f.closest('#mapa'))) return false; $('mapa').scrollBy({ left: dx * 260, top: dy * 200, behavior: 'smooth' }); return true; },
+  sinDestino: (dx, dy, f) => { const pz = dy ? panelDesplazable(f) : null; if (pz) { pz.scrollBy({ top: dy * pz.clientHeight * .6, behavior: 'smooth' }); return true; } if (!mapaLibre() || !(f && f.closest && f.closest('#mapa'))) return false; $('mapa').scrollBy({ left: dx * 260, top: dy * 200, behavior: 'smooth' }); return true; },
   zonas: ['#sMenu .mn-top', '#sMenu .mn-izq', '#hud', '#mi', '#ficha', '#sMazo .hud', '#mzTabs', '#mzDeck', '#mzFil', '#mzGrid', '#mcBox', '#sTienda .hud', '#tdTabs', '#tdBody', '#mSobre', '#cjBody']
 };
+// v490 · Pausa (Progreso, Mochila…) y actividades del Distrito: el stick derecho desplaza su contenido, y la cruceta
+// también cuando ya no hay más botones en esa dirección (antes no había forma de ver la parte de abajo con control).
+function panelDesplazable(f) {
+  const pa = $('mPausa'); if (pa && pa.classList.contains('on')) { const c = $('mpCu'); return c && c.scrollHeight > c.clientHeight + 4 ? c : null; }
+  const nx = document.querySelector('.nxm .nxm-scroll'); return nx && nx.scrollHeight > nx.clientHeight + 4 ? nx : null;
+}
 // ═══════════ v372 · SONIDOS DE LA INTERFAZ (grabados, no sintetizados) ═══════════
 // assets/nexotlan/sonidos/ui_mover.wav (cambiar de opción con control) · ui_aceptar.wav (tocar / clic) · ui_atras.wav (volver / cerrar) · ui_abrir.wav (abrir pausa o Mis Barajas)
 // En [config] de mapa.txt:  sonidos_ui = si | no · volumen_ui = 0.6 · sonido_ui_mover / sonido_ui_aceptar / sonido_ui_atras / sonido_ui_abrir = otro archivo

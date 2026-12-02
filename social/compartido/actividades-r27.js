@@ -2,7 +2,7 @@
    Corre dentro de Modo Aventura (comparte S, SLOT, leerSlots, nubeSlot…). Todas las recompensas son monedas
    azules de aventura y se guardan igual que la Academia: escritura local + sincronización normal de la partida. */
 'use strict';
-const NX_ACT_V='489a';
+const NX_ACT_V='490a';
 const NX_ACT_MISIONES=[
  {id:'academia',txt:'Completa una prueba de la Academia',premio:5},
  {id:'ojo',txt:'Termina una ronda de Ojo Certero en la Academia',premio:5},
@@ -258,7 +258,11 @@ function nxActFundir(ids){
 let NX_ACT_AVISOS=[];
 function nxActRevisarPortadas(){
  if(typeof NX_PORTADAS==='undefined'||!nxActAutorizado())return [];
- const e=nxActEstado(),cont=e.cont||{},t=e.portadas||{};
+ let e=nxActEstado();
+ // v490 · las metas de premio subieron: se retiran las portadas de premio entregadas con las metas fáciles de v489
+ if(!e.port_v490){const quitar=NX_PORTADAS.filter(o=>o.r&&(e.portadas||{})[o.id]&&(Number((e.cont||{})[o.r[0]])||0)<o.r[1]).map(o=>o.id);
+  nxActGuardar(x=>{x.port_v490=1;if(x.portadas&&typeof x.portadas==='object'){quitar.forEach(id=>delete x.portadas[id]);x.cont=x.cont||{};x.cont.portadas=Object.keys(x.portadas).length;}return 0;});e=nxActEstado();}
+ const cont=e.cont||{},t=e.portadas||{};
  const nuevas=NX_PORTADAS.filter(o=>o.r&&!t[o.id]&&(Number(cont[o.r[0]])||0)>=o.r[1]).map(o=>o.id);
  if(!nuevas.length)return [];
  const g=nxActGuardar(x=>{x.portadas=x.portadas&&typeof x.portadas==='object'?x.portadas:{};nuevas.forEach(id=>{if(!x.portadas[id])x.portadas[id]=Date.now()});x.cont=x.cont||{};x.cont.portadas=Object.keys(x.portadas).length;return 0;});

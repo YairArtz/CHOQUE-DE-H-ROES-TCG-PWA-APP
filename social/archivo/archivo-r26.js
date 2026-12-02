@@ -3,7 +3,7 @@
    GALERÍA: portadas de cómic por serie (15 escondidas en el Distrito y 8 de premio), con logros que pagan monedas.
    Los datos vienen de actividades-r27.js (api.archivo): codice.txt + NX_PORTADAS. */
 (function(root){'use strict';
-const UI='489a';
+const UI='490a';
 const DECO=['koatl1','cristal1','koatl_conv','xiuh1','fatima','meteorix30','codices1','bb6','kokoro','twoqueens'];
 function montar(host,api){
   const M=root.NXMarco.crear(host,{titulo:'ARCHIVO DE LOS ANCESTROS',sub:'DISTRITO CONVERGENTE',clase:'archivo',salir:api.salir});

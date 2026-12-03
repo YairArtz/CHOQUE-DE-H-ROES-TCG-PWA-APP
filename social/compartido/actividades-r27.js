@@ -31,9 +31,9 @@ const NX_ACT_SERVICIOS={
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
  forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'},
- arcade_koatl:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
- arcade_mostro:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'},
- arcade_dragon:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[116.5,16.2,-79.3],evento:'',premioId:'',juego:'vuelo_dragon'}};      // v506 · Vuelo de Dragón      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+ arcade_koatl:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
+ arcade_mostro:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'},
+ arcade_dragon:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[116.5,16.2,-79.3],evento:'',premioId:'',juego:'vuelo_dragon'}};      // v506 · Vuelo de Dragón      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 // v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
 const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
  pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};

@@ -1,3 +1,113 @@
+/* v507 · ui8 (fuente de píxel + sintetizador 8-bit) va dentro de juego.js: si ui8.js no estaba en el servidor, el juego no arrancaba. */
+/* NEXOTLAN · Mostroscopy: fuente de píxel 5×7 y sintetizador 8-bit (pulso, triángulo y ruido) hechos con código. */
+(() => {
+  'use strict';
+  // ── Fuente 5×7 ── cada glifo: 7 filas de 5 bits ('#' = píxel)
+  const G={
+    A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],B:['####.','#...#','#...#','####.','#...#','#...#','####.'],
+    C:['.###.','#...#','#....','#....','#....','#...#','.###.'],D:['####.','#...#','#...#','#...#','#...#','#...#','####.'],
+    E:['#####','#....','#....','####.','#....','#....','#####'],F:['#####','#....','#....','####.','#....','#....','#....'],
+    G:['.###.','#...#','#....','#.###','#...#','#...#','.####'],H:['#...#','#...#','#...#','#####','#...#','#...#','#...#'],
+    I:['.###.','..#..','..#..','..#..','..#..','..#..','.###.'],J:['..###','...#.','...#.','...#.','#..#.','#..#.','.##..'],
+    K:['#...#','#..#.','#.#..','##...','#.#..','#..#.','#...#'],L:['#....','#....','#....','#....','#....','#....','#####'],
+    M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],N:['#...#','##..#','#.#.#','#..##','#...#','#...#','#...#'],
+    O:['.###.','#...#','#...#','#...#','#...#','#...#','.###.'],P:['####.','#...#','#...#','####.','#....','#....','#....'],
+    Q:['.###.','#...#','#...#','#...#','#.#.#','#..#.','.##.#'],R:['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],
+    S:['.####','#....','#....','.###.','....#','....#','####.'],T:['#####','..#..','..#..','..#..','..#..','..#..','..#..'],
+    U:['#...#','#...#','#...#','#...#','#...#','#...#','.###.'],V:['#...#','#...#','#...#','#...#','#...#','.#.#.','..#..'],
+    W:['#...#','#...#','#...#','#.#.#','#.#.#','#.#.#','.#.#.'],X:['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],
+    Y:['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],Z:['#####','....#','...#.','..#..','.#...','#....','#####'],
+    'Ñ':['.##.#','#..#.','##..#','#.#.#','#..##','#...#','#...#'],
+    0:['.###.','#...#','#..##','#.#.#','##..#','#...#','.###.'],1:['..#..','.##..','..#..','..#..','..#..','..#..','.###.'],
+    2:['.###.','#...#','....#','...#.','..#..','.#...','#####'],3:['####.','....#','....#','.###.','....#','....#','####.'],
+    4:['...#.','..##.','.#.#.','#..#.','#####','...#.','...#.'],5:['#####','#....','####.','....#','....#','#...#','.###.'],
+    6:['.###.','#....','#....','####.','#...#','#...#','.###.'],7:['#####','....#','...#.','..#..','.#...','.#...','.#...'],
+    8:['.###.','#...#','#...#','.###.','#...#','#...#','.###.'],9:['.###.','#...#','#...#','.####','....#','....#','.###.'],
+    ' ':['.....','.....','.....','.....','.....','.....','.....'],'.':['.....','.....','.....','.....','.....','.##..','.##..'],
+    ',':['.....','.....','.....','.....','.##..','..#..','.#...'],':':['.....','.##..','.##..','.....','.##..','.##..','.....'],
+    '!':['..#..','..#..','..#..','..#..','..#..','.....','..#..'],'¡':['..#..','.....','..#..','..#..','..#..','..#..','..#..'],
+    '?':['.###.','#...#','....#','...#.','..#..','.....','..#..'],'¿':['..#..','.....','..#..','.#...','#....','#...#','.###.'],
+    '-':['.....','.....','.....','.###.','.....','.....','.....'],'·':['.....','.....','.....','..#..','.....','.....','.....'],
+    '/':['....#','...#.','...#.','..#..','.#...','.#...','#....'],'+':['.....','..#..','..#..','#####','..#..','..#..','.....'],
+    "'":['..#..','..#..','.#...','.....','.....','.....','.....'],'(':['...#.','..#..','.#...','.#...','.#...','..#..','...#.'],
+    ')':['.#...','..#..','...#.','...#.','...#.','..#..','.#...'],'%':['##..#','##.#.','...#.','..#..','.#...','.#.##','#..##'],
+    '◆':['.....','..#..','.###.','#####','.###.','..#..','.....'],'◇':['.....','..#..','.#.#.','#...#','.#.#.','..#..','.....'],
+    '<':['...#.','..#..','.#...','#....','.#...','..#..','...#.'],'>':['.#...','..#..','...#.','....#','...#.','..#..','.#...'],
+    '▲':['.....','..#..','.###.','#####','.....','.....','.....'],'▼':['.....','.....','#####','.###.','..#..','.....','.....'],
+    '×':['.....','#...#','.#.#.','..#..','.#.#.','#...#','.....'],'=':['.....','.....','#####','.....','#####','.....','.....']
+  };
+  const ACENTO={'Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U'};
+  const cache=new Map();
+  function glifo(ch,color,k){
+    const key=ch+color+k;let c=cache.get(key);if(c)return c;
+    let base=ch,acento=false;if(ACENTO[ch]){base=ACENTO[ch];acento=true}
+    const g=G[base]||G['?'];c=document.createElement('canvas');c.width=5*k;c.height=9*k;
+    const x=c.getContext('2d');x.fillStyle=color;
+    for(let r=0;r<7;r++)for(let q=0;q<5;q++)if(g[r][q]==='#')x.fillRect(q*k,(r+2)*k,k,k);
+    if(acento){x.fillRect(2*k,0,k,k);x.fillRect(3*k,0,k,k)}
+    cache.set(key,c);return c;
+  }
+  const ancho=(t,k=1)=>String(t).length*6*k-k;
+  // texto(ctx, t, x, y(base inferior), color, alineación, escala, sombra)
+  function texto(ctx,t,x,y,color='#fff0c4',align='left',k=1,sombra='#120918'){
+    t=String(t).toUpperCase();const w=ancho(t,k);let x0=Math.round(align==='center'?x-w/2:align==='right'?x-w:x);const y0=Math.round(y-9*k);
+    for(const ch of t){
+      if(sombra)ctx.drawImage(glifo(ch,sombra,k),x0+k,y0+k);
+      ctx.drawImage(glifo(ch,color,k),x0,y0);x0+=6*k;
+    }
+    return w;
+  }
+
+  // ── Sintetizador 8-bit ──
+  let ac=null,salida=null,ruidoBuf=null,ruidoCorto=null;
+  function preparar(audio,mix){
+    if(ac===audio)return;ac=audio;salida=mix;
+    const n=ac.sampleRate;ruidoBuf=ac.createBuffer(1,n,n);const d=ruidoBuf.getChannelData(0);
+    // ruido estilo NES: valor sostenido unos cuantos samples (más "granuloso")
+    let v=0;for(let i=0;i<n;i++){if(i%3===0)v=Math.random()*2-1;d[i]=v}
+    ruidoCorto=ac.createBuffer(1,n,n);const e=ruidoCorto.getChannelData(0);let r=1;
+    for(let i=0;i<n;i++){if(i%24===0){const b=((r>>0)^(r>>6))&1;r=(r>>1)|(b<<14)}e[i]=(r&1)?.8:-.8}      // ruido periódico metálico
+  }
+  const listo=()=>ac&&ac.state==='running'&&salida;
+  // pulso: pasos [[hz, duración]] encadenados, onda square/triangle, con barrido opcional hasta 'fin'
+  function nota(hz,dur,vol=.1,onda='square',t0=0,fin=null){
+    if(!listo())return;const t=ac.currentTime+t0,o=ac.createOscillator(),g=ac.createGain();
+    o.type=onda;o.frequency.setValueAtTime(hz,t);if(fin)o.frequency.exponentialRampToValueAtTime(fin,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(salida);o.start(t);o.stop(t+dur+.02);
+  }
+  function ruido(dur,vol=.2,t0=0,corte=8000,metal=false){
+    if(!listo())return;const t=ac.currentTime+t0,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=metal?ruidoCorto:ruidoBuf;f.type='lowpass';f.frequency.value=corte;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f).connect(g).connect(salida);s.start(t,Math.random()*.5);s.stop(t+dur+.02);
+  }
+  const arpegio=(notas,paso,vol=.09,onda='square',t0=0)=>notas.forEach((h,i)=>nota(h,paso*1.1,vol,onda,t0+i*paso));
+  const SON={
+    golpe:()=>{ruido(.07,.22,0,5200);nota(220,.06,.08,'square',0,90)},                       // básico conecta
+    impactoEsp:()=>{ruido(.16,.3,0,3800);nota(180,.14,.11,'square',0,55);nota(90,.12,.1,'triangle',.02,40)},
+    bloqueo:()=>{ruido(.05,.16,0,9000,true);nota(1320,.04,.06,'square');nota(990,.05,.05,'square',.03)},
+    bloqueoEsp:()=>{ruido(.09,.2,0,7000,true);nota(880,.06,.07,'square');nota(660,.08,.06,'square',.04)},
+    rotura:()=>{ruido(.35,.32,0,6000,true);arpegio([988,740,523,392,262,196],.045,.1);nota(70,.3,.12,'triangle',.05,35)},
+    aire:()=>{ruido(.05,.06,0,2600)},
+    salto:()=>nota(180,.12,.07,'square',0,420),
+    especial:()=>{nota(260,.05,.08);nota(392,.05,.08,'square',.05);nota(523,.1,.07,'square',.1,780)},
+    mostro:()=>{arpegio([131,165,196,262,330,392,523,659,784,1047],.032,.09);ruido(.4,.08,.05,2000)},   // activación: carga ascendente
+    cartel:()=>{arpegio([523,659,784],.06,.08,'square',.32);nota(1047,.22,.09,'square',.5);nota(262,.42,.07,'triangle',.32)}, // fanfarria del cartel
+    mostroImpacto:()=>{ruido(.6,.38,0,4200);nota(110,.5,.14,'square',0,30);nota(55,.55,.12,'triangle',.03,28);arpegio([784,523,392,262],.05,.06,'square',.12)},
+    pelea:()=>{nota(392,.1,.09);nota(523,.1,.09,'square',.1);nota(784,.22,.1,'square',.2)},
+    ko:()=>{ruido(.3,.25,0,3000);arpegio([523,392,330,262,196,131],.07,.1,'square',.05)},
+    empate:()=>arpegio([392,392,330],.1,.08,'triangle'),
+    final:()=>arpegio([523,659,784,1047,784,1047],.08,.09),
+    elegir:()=>nota(660,.04,.07,'square',0,880),
+    volver:()=>nota(520,.05,.07,'square',0,330),
+    victoria:()=>{arpegio([523,523,523,659,784,659,784,1047],.09,.09);arpegio([262,330,392,523],.18,.06,'triangle')},
+    derrota:()=>arpegio([392,370,349,330,311,294,262],.11,.08,'triangle'),
+    cuenta:()=>nota(880,.05,.06)
+  };
+  window.MostroUI={texto,ancho,preparar,son:k=>{try{SON[k]?.()}catch(_){}}};
+})();
+
 (() => {
   'use strict';
   const {roster,stages,Match,clamp,poseFrame,battleHz,VIDA_MAX,ROUND_SEG}=window.MostroCombate;
@@ -515,7 +625,7 @@
         marcador:[...match.wins],salud:match.f.map(f=>f.hp)}:{})}),pausar:pause,desmontar:destroy});
     if(!input)throw new Error('controles');
     show('title');raf=requestAnimationFrame(frame);nexo.send('listo');
-  }).catch(error=>{menu.textContent='Error al cargar el juego ('+error.message+').';console.error(error);});
+  }).catch(error=>{menu.className='visible';menu.textContent='Error al cargar el juego ('+error.message+').';console.error(error);try{nexo.send('error',{detalle:String(error.message||error)})}catch(_){}});
 })();
 
 

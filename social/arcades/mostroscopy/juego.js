@@ -576,7 +576,7 @@
     const on=fullState();
     root.classList.toggle('inmersivo',on);
     $('pantalla').setAttribute('aria-pressed',String(on));
-    $('pantalla').textContent=on?'Reducir':'Pantalla completa';
+    $('pantalla').setAttribute('aria-label',on?'Reducir':'Pantalla completa');
     ajustarVista();
   }
   async function toggleFull(){

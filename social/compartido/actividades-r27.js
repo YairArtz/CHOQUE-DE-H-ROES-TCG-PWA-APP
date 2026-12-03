@@ -168,7 +168,7 @@ async function nxActAbrir(id,m){
 // v497 · ARCADE NEXOTLAN · El resultado del minijuego es telemetría del cliente: se valida contra el contrato del juego,
 // se deduplica por id de partida y se acredita con tope diario de monedas recogidas (hora del centro de México).
 // v498 · El bono del jefe (+200) se paga SOLO la primera vez que lo vences; después, solo lo que recolectas.
-const NX_ARC_TOPE_DIA=100,NX_ARC_BONO_JEFE=200,NX_ARC_TOPES_NIVEL=[18,44,72,100],NX_ARC_TIEMPO_MIN_VICTORIA=40;
+const NX_ARC_TOPE_DIA=100,NX_ARC_BONO_JEFE=200,NX_ARC_TOPES_NIVEL=[16,36,58,80,100],NX_ARC_TIEMPO_MIN_VICTORIA=40;
 // v502 · MOSTROSCOPY · Circuito de 4 rivales (3 distintos + tu espejo), 2 rounds por rival, escenarios en rotación.
 // Bono de 100 por circuito completado, el primero de cada día. Validación portada de la integración del juego.
 const NX_MOS_BONO=100,NX_MOS_PAGOS_DIA=1,NX_MOS_PJ=['piscuario','charro','luzbelle','vampiro'],NX_MOS_ESC=['dance','lab','castillo'];
@@ -234,9 +234,9 @@ function nxActArcade(r,juego){
  if(juego!=='koatl_lite'||!r||typeof r!=='object')return {ok:false};
  const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  const id=String(r.id_partida||'').slice(0,64);if(!/^[a-z0-9-]{8,64}$/i.test(id))return {ok:false};
- if(!ent(r.nivel_maximo,1,4)||!ent(r.monedas_recogidas,0,NX_ARC_TOPES_NIVEL[r.nivel_maximo-1])||![0,200].includes(r.bono_jefe)||!ent(r.tiempo,0,36000)||typeof r.completado!=='boolean')return {ok:false};
+ if(!ent(r.nivel_maximo,1,5)||!ent(r.monedas_recogidas,0,NX_ARC_TOPES_NIVEL[r.nivel_maximo-1])||![0,200].includes(r.bono_jefe)||!ent(r.tiempo,0,36000)||typeof r.completado!=='boolean')return {ok:false};
  if(r.jefe_vencido!==(r.bono_jefe===200)||r.monedas_azules!==r.monedas_recogidas+r.bono_jefe||!['victoria','derrota','salida'].includes(r.motivo))return {ok:false};
- const jefe=r.bono_jefe===200&&r.completado&&r.motivo==='victoria'&&r.nivel_maximo===4&&r.tiempo>=NX_ARC_TIEMPO_MIN_VICTORIA;
+ const jefe=r.bono_jefe===200&&r.completado&&r.motivo==='victoria'&&r.nivel_maximo===5&&r.tiempo>=NX_ARC_TIEMPO_MIN_VICTORIA;
  const hoy=nxActFecha();let monedas=0,bono=0,ya=false,victorias=0;
  const res=nxActGuardar(e=>{
   const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{};const ids=Array.isArray(a.ids)?a.ids.slice(-40):[];

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const battleHz=45;
+  // NEXOTLAN · peleas más largas: vida 160 (antes 100) y rounds de 60 s (antes 45). El daño de cada golpe no cambia.
+  const VIDA_MAX=160,ROUND_SEG=60;
   const roster = [
     {id:'piscuario',name:'Piscuario',speed:1.30,power:1.13,reach:1.04,range:39,ai:'presión'},
     {id:'charro',name:'El Charro Negro',speed:1.49,power:.96,reach:1.42,range:65,ai:'distancia'},
@@ -58,9 +60,13 @@
     ]);
   }
   const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
-  const fighter = (id,x,dir,meter=0) => ({id,x,dir,hp:100,meter,y:0,vy:0,vx:0,kick:0,
+  const fighter = (id,x,dir,meter=0) => ({id,x,dir,hp:VIDA_MAX,meter,y:0,vy:0,vx:0,kick:0,
     anim:1,age:0,move:null,stun:0,landing:0,guard:false,low:false,
-    combo:0,comboTime:0,dash:0,lastTap:-100,tapDir:0,aiWait:0,brain:{},queued:null,lastDirection:null,pose:0,recovery:0,evade:0,evadeDelay:0});
+    combo:0,comboTime:0,dash:0,lastTap:-100,tapDir:0,aiWait:0,brain:{},queued:null,lastDirection:null,pose:0,recovery:0,evade:0,evadeDelay:0,
+    guardia:100,guardiaPausa:0,guardiaBloq:false,mareo:0});
+  // NEXOTLAN · Barra de guardia (estilo Dragon Ball Advanced Adventure): la guardia absorbe todo el daño y gasta la barra;
+  // si se vacía, la guardia se ROMPE: el golpe entra completo y quedas mareado. Recarga al dejar de cubrirte.
+  const GUARDIA_COSTO={normal:13,special:34,mostro:88},GUARDIA_MAREO=50,GUARDIA_MIN=35;
   class Match {
     constructor(player,stage,cpu=(player+1+Math.floor(Math.random()*(roster.length-1)))%roster.length,rank=0) {
       this.rank=clamp(rank,0,3);this.ids=[player,cpu];this.stage=stage;this.wins=[0,0];this.round=0;
@@ -70,7 +76,7 @@
     newRound() {
       const meters=this.f?.map(f=>f.meter) ?? [0,0];
       this.f=[fighter(this.ids[0],this.width/2-44,1,meters[0]),fighter(this.ids[1],this.width/2+44,-1,meters[1])];
-      this.round=this.wins[0]+this.wins[1]+1;this.time=battleHz*45;this.phase='ready';this.delay=80;this.winner=null;
+      this.round=this.wins[0]+this.wins[1]+1;this.time=battleHz*ROUND_SEG;this.phase='ready';this.delay=80;this.winner=null;
     }
     finishRound(winner) {
       this.winner=winner;
@@ -90,7 +96,7 @@
       const chance=Math.random();
       const delay=style.ai==='movilidad'?14:style.ai==='distancia'?18:16;
       f.aiWait=delay+5-this.rank*3+Math.floor(Math.random()*4);
-      const guard=Boolean(opp.move&&opp.move.t>=6-this.rank&&distance<56&&chance<.20+this.rank*.09);
+      const guard=Boolean(f.guardia>GUARDIA_MIN&&!f.guardiaBloq&&opp.move&&opp.move.t>=6-this.rank&&distance<56&&chance<.20+this.rank*.09+(opp.move.kind==='mostro'?.25:0));
       const move=guard?0:(distance>style.range?towards:(style.ai==='distancia'&&distance<33?-towards:0));
       let action=null;
       const opening=opp.move&&opp.move.t>=opp.move.wind+opp.move.active;
@@ -121,7 +127,10 @@
       f.age++;f.comboTime=Math.max(0,f.comboTime-1);
       const onGround=f.y===0;
       f.low=Boolean(onGround&&cmd.down);
-      f.guard=Boolean(onGround&&cmd.guard&&!f.move&&!f.stun);
+      f.guard=Boolean(onGround&&cmd.guard&&!f.move&&!f.stun&&!f.guardiaBloq);
+      if(f.mareo>0)f.mareo--;
+      if(f.guardiaPausa>0)f.guardiaPausa--;
+      else if(!f.guard&&!f.stun&&f.guardia<100){f.guardia=Math.min(100,f.guardia+(f.guardiaBloq?.75:.5));if(f.guardiaBloq&&f.guardia>=GUARDIA_MIN)f.guardiaBloq=false;}
       if(f.stun>0&&!--f.stun&&f.pose===22)f.recovery=24;
       else if(f.recovery>0)f.recovery--;
       if(f.evadeDelay>0)f.evadeDelay--;
@@ -203,21 +212,27 @@
       return null;
     }
     hit(f,g,{m,block,x,y},side) {
-      this.contacts.push({x,y,block,mostro:m.kind==='mostro',quien:f===this.f[0]?0:1});
+      let rotura=false;
+      if(block){
+        g.guardia-=Math.round(GUARDIA_COSTO[m.kind]*roster[f.id].power);g.guardiaPausa=55;
+        if(g.guardia<=0){g.guardia=0;g.guardiaBloq=true;g.guard=false;block=false;rotura=true;g.guardiaPausa=GUARDIA_MAREO+20;}
+      }
+      this.contacts.push({x,y,block,rotura,mostro:m.kind==='mostro',quien:f===this.f[0]?0:1});
       m.hit=true;
-      const damage=block?(m.kind==='mostro'?3:m.kind==='special'?2:0):Math.round(m.damage*roster[f.id].power);
+      const damage=block?0:Math.round(m.damage*roster[f.id].power);
       g.hp=Math.max(0,g.hp-damage);
       g.meter=clamp(g.meter+(block?11:damage*2),0,100);
       if(m.kind!=='mostro')f.meter=clamp(f.meter+(block?10:20),0,100);
       g.kick=f.dir*(block?1.05:m.kind==='normal'?1.45:3.3);
       if(!block) {
         g.stun=m.seq===19?29:(m.seq>=16?17:11);
+        if(rotura){g.stun=Math.max(g.stun,GUARDIA_MAREO);g.mareo=GUARDIA_MAREO;}
         g.pose=m.seq===19?22:20;g.anim=g.pose;g.age=0;
         g.move=null;
         if(m.seq>=10&&m.seq<=12){f.combo=(m.seq-9)%3;f.comboTime=47;}
         if(side===0)this.score+=damage*10;
       }
-      this.events.push(block?'bloqueo':'impacto');
+      this.events.push(rotura?'rotura':block?(m.kind==='normal'?'bloqueo':'bloqueoEsp'):m.kind==='mostro'?'golpeMostro':m.kind==='special'?'impactoEsp':'golpe');
     }
     step(cmd) {
       this.contacts.length=0;
@@ -258,7 +273,7 @@
       }
     }
   }
-  window.MostroCombate={roster,stages,Match,clamp,poseFrame,worldBands,battleHz};
+  window.MostroCombate={roster,stages,Match,clamp,poseFrame,worldBands,battleHz,VIDA_MAX,ROUND_SEG};
 })();
 
 

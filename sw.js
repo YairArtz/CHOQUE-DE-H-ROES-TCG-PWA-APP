@@ -65,7 +65,7 @@ try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servi
 //           aparte, al final del archivo: sus archivos grandes NO se descargan para todos los jugadores y
 //           ningún archivo del Distrito puede bloquear la instalación o la actualización de la app.
 // ================================================================
-const CACHE_NAME    = 'chh-tcg-v508';
+const CACHE_NAME    = 'chh-tcg-v510';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -112,7 +112,9 @@ const CACHE_WARM = [
   './hero_pesos/sobres/sobre_mx26.jpg', './hero_pesos/sobres/sobre_nexo.png',
   './hero_pesos/sobres/sobre_omniversal.png',
   // Modo Online (copia del simulador + módulo de salas)
-  './online.html', './online.js', './nube.js'
+  './online.html', './online.js', './nube.js',
+  // v509 · módulos del Arcade/actividades del Distrito: así abren aunque los datos móviles vayan lentos
+  './social/compartido/actividades-r27.js', './social/compartido/marco-r22.js', './social/compartido/marco-r27.css', './social/arcades/arcade-r40.js'
 ];
 
 const CACHE_SIM = [
@@ -708,6 +710,12 @@ function rangeResponse(buf, type, range) {
 async function nxVersionado(req) {
   const exacta = await caches.match(req);
   if (exacta) return exacta;
+  // v509 · Archivos con la versión en el nombre (marco-r22.js, arcade-r40.js…): si hay copia con otra ?v= se sirve
+  //        al instante y se renueva en segundo plano. Con datos móviles saturados la red tardaba >45 s.
+  if (/-r[0-9]+[a-z]?\.(?:js|css)$/i.test(new URL(req.url).pathname)) {
+    const otra = await matchAny(req, { ignoreSearch: true });
+    if (otra) { netFetch(req).then(r => { if (r && r.status === 200 && r.type === 'basic') putDynamic(req, r); }).catch(() => {}); return otra; }
+  }
   try {
     const r = await netFetch(req);
     if (r && r.status === 200 && r.type === 'basic') putDynamic(req, r.clone());

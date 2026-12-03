@@ -194,7 +194,7 @@ function nxSocialVelo(){
 }
 function nxSocialInicioCarga(fase){
  nxSocialCancelarCarga();if(fase==='servicio')nxSocialAguaParar();const v=nxSocialVelo();v.style.transition='none';v.style.display='block';v.style.opacity='1';v.style.pointerEvents='auto';void v.offsetWidth;
- const c={fase,inicio:performance.now(),terminando:false,etapa:'inicio',timer:null};NX_CIUD_CARGA=c;c.timer=setTimeout(()=>{if(NX_CIUD_CARGA===c)nxSocialErrorCarga('La escena no terminó de preparar: '+c.etapa+' (v471)')},fase==='inicio'?180000:fase==='retorno'?90000:45000);return c;
+ const c={fase,inicio:performance.now(),terminando:false,etapa:'inicio',timer:null};NX_CIUD_CARGA=c;c.timer=setTimeout(()=>{if(NX_CIUD_CARGA===c)nxSocialErrorCarga('La escena no terminó de preparar: '+c.etapa+' (v471)')},fase==='inicio'?180000:fase==='retorno'?90000:120000);return c;
 }
 // R18b: source-checked diagnostic stages from the current authorized iframe.
 window.addEventListener('message',e=>{const c=NX_CIUD_CARGA;const f=document.getElementById('nxSocialFrame');const m=e.data?.m;if(!c||c.terminando||!NX_CIUD_SESSION||!f||e.source!==f.contentWindow||e.origin!==location.origin||e.data?.nxSocial!==1||e.data?.dir!=='frame'||m?.tipo!=='carga_fase'||m.fase!==c.fase)return;const fases=['modelos y voces','motor y PCK','vestuario','recursos de escena','vista inicial'];if(fases.includes(m.etapa)){c.etapa=m.etapa;const l=document.getElementById('nxSocialMetrica');if(l)l.textContent='Cargando · '+m.etapa;}});
@@ -413,7 +413,7 @@ async function nxSocialPartidaArena(ctx){
 // para que cualquier actividad (incluida la Arena) cuente para los encargos del día.
 let NX_ACT_PROMESA=null;
 function nxActCargar(){if(window.nxActRegistrar)return Promise.resolve();if(NX_ACT_PROMESA)return NX_ACT_PROMESA;
- NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=508a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),25000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+ NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=509a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),25000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
 // v508 · Con datos móviles lentos, la primera vez que se usaba una actividad o una máquina del Arcade su módulo
 // tardaba más de 9 s y salía "Tiempo de carga excedido". Ahora el límite es de 25 s y, al entrar al Distrito, los
 // módulos se descargan en segundo plano (quedan guardados en el teléfono y abren al instante, también sin red).
@@ -421,7 +421,10 @@ let NX_PRECALENTADO=false;
 function nxSocialPrecalentar(){
  if(NX_PRECALENTADO||!NX_CIUD_SESSION)return;NX_PRECALENTADO=true;
  nxActCargar().then(()=>{const v=window.NX_ACT_V||'490a';
-  ['social/compartido/marco-r22.js','social/compartido/marco-r27.css','social/arcades/arcade-r40.js'].forEach((u,i)=>setTimeout(()=>{fetch(u+'?v='+v).catch(()=>{})},800*i));
+  // v509 · además de guardarlos, el marco y el Arcade quedan ya cargados en memoria (abrir una máquina no espera red)
+  fetch('social/compartido/marco-r27.css?v='+v).catch(()=>{});
+  const sc=u=>new Promise(ok=>{const e=document.createElement('script');e.src=u+'?v='+v;e.onload=e.onerror=()=>ok();document.head.appendChild(e)});
+  setTimeout(async()=>{if(!window.NXMarco)await sc('social/compartido/marco-r22.js');if(window.NXArcade?.UI!==v)await sc('social/arcades/arcade-r40.js');},600);
  }).catch(()=>{NX_PRECALENTADO=false});
 }
 function nxActEvento(ev,datos){nxActCargar().then(()=>window.nxActRegistrar?.(ev,datos)).catch(e=>console.warn('Encargos',e))}

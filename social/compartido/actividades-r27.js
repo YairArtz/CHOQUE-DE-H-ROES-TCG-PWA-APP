@@ -31,9 +31,9 @@ const NX_ACT_SERVICIOS={
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
  forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'},
- arcade_koatl:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
- arcade_mostro:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'},
- arcade_dragon:{js:'social/arcades/arcade-r39.js',global:'NXArcade',pos:[116.5,16.2,-79.3],evento:'',premioId:'',juego:'vuelo_dragon'}};      // v506 · Vuelo de Dragón      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+ arcade_koatl:{js:'social/arcades/arcade-r40.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
+ arcade_mostro:{js:'social/arcades/arcade-r40.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'},
+ arcade_dragon:{js:'social/arcades/arcade-r40.js',global:'NXArcade',pos:[116.5,16.2,-79.3],evento:'',premioId:'',juego:'vuelo_dragon'}};      // v506 · Vuelo de Dragón      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 // v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
 const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
  pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};
@@ -45,9 +45,9 @@ function nxActFecha(d=new Date()){const p=new Intl.DateTimeFormat('en-CA',{timeZ
 function nxActEstado(){const r=S?.distrito_act;return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}
 function nxActHoy(e=nxActEstado()){const hoy=nxActFecha();return e.dia===hoy?(e.hechas||{}):{};}
 function nxActAutorizado(){return !!(NX_CIUD_SESSION&&S&&S===NX_R14_PARTIDA&&SLOT===NX_R14_SLOT&&!EDITOR&&nxSocialHabilitado()&&NX_SOCIAL_ACCESO?.auth?.currentUser?.uid===nxSocialId());}
-function nxActCargarScript1(url){return new Promise((resolve,reject)=>{const e=document.createElement('script');let t;const fin=err=>{clearTimeout(t);e.onload=e.onerror=null;if(err){e.remove();reject(err)}else resolve()};e.onload=()=>fin();e.onerror=()=>fin(Error('No se pudo cargar '+url));e.src=url;t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(e)});}
+function nxActCargarScript1(url){return new Promise((resolve,reject)=>{const e=document.createElement('script');let t;const fin=err=>{clearTimeout(t);e.onload=e.onerror=null;if(err){e.remove();reject(err)}else resolve()};e.onload=()=>fin();e.onerror=()=>fin(Error('No se pudo cargar '+url));e.src=url;t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),25000);document.head.appendChild(e)});}
 async function nxActCargarScript(url){try{await nxActCargarScript1(url)}catch(e){await nxSocialEspera(400);await nxActCargarScript1(url+(url.includes('?')?'&':'?')+'r='+Date.now())}}
-function nxActCargarCss(){if(document.getElementById('nxActEstilo27'))return Promise.resolve();return new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.id='nxActEstilo27';l.href='social/compartido/marco-r27.css?v='+NX_ACT_V;const t=setTimeout(()=>reject(Error('Estilos no disponibles')),9000);l.onload=()=>{clearTimeout(t);resolve()};l.onerror=()=>{clearTimeout(t);l.remove();reject(Error('Estilos no disponibles'))};document.head.appendChild(l)});}
+function nxActCargarCss(){if(document.getElementById('nxActEstilo27'))return Promise.resolve();return new Promise((resolve,reject)=>{const l=document.createElement('link');l.rel='stylesheet';l.id='nxActEstilo27';l.href='social/compartido/marco-r27.css?v='+NX_ACT_V;const t=setTimeout(()=>reject(Error('Estilos no disponibles')),15000);l.onload=()=>{clearTimeout(t);resolve()};l.onerror=()=>{clearTimeout(t);l.remove();reject(Error('Estilos no disponibles'))};document.head.appendChild(l)});}
 function nxActTituloNombre(){return String(nxActEstado().titulo_nombre||'').slice(0,32);}
 function nxActHud(){try{const h=$('hMon');if(h)h.innerHTML='<i class="mn"></i> '+(S.monedas||0);nxSocialHud()}catch(e){}}
 

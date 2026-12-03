@@ -168,7 +168,7 @@ function nxPortadaAviso(pid,sub){
 }
 window.nxPortadaAviso=nxPortadaAviso;
 function nxSocialRopa(){try{return ropaJSON()||null}catch(e){console.warn("Distrito: ropa no disponible",e);return null}}
-async function nxSocialAbrir(pos=null){
+async function nxSocialAbrir(pos=null){setTimeout(()=>{try{nxSocialPrecalentar()}catch(e){}},12000);
  if(!Array.isArray(pos))pos=null;
  if(S&&!NX_SOCIAL_AUTORIZANDO&&!nxSocialHabilitado()){toast(nxSocialIdValida()?'🔒 Distrito Convergente: tu ID aún no tiene acceso.':'🔒 Distrito Convergente: inicia sesión con tu ID oficial y tu PIN en Mi Perfil para entrar.');return}
  if(!S||!nxSocialHabilitado()||NX_SOCIAL_AUTORIZANDO)return;
@@ -413,7 +413,17 @@ async function nxSocialPartidaArena(ctx){
 // para que cualquier actividad (incluida la Arena) cuente para los encargos del día.
 let NX_ACT_PROMESA=null;
 function nxActCargar(){if(window.nxActRegistrar)return Promise.resolve();if(NX_ACT_PROMESA)return NX_ACT_PROMESA;
- NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=507a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+ NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=508a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),25000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+// v508 · Con datos móviles lentos, la primera vez que se usaba una actividad o una máquina del Arcade su módulo
+// tardaba más de 9 s y salía "Tiempo de carga excedido". Ahora el límite es de 25 s y, al entrar al Distrito, los
+// módulos se descargan en segundo plano (quedan guardados en el teléfono y abren al instante, también sin red).
+let NX_PRECALENTADO=false;
+function nxSocialPrecalentar(){
+ if(NX_PRECALENTADO||!NX_CIUD_SESSION)return;NX_PRECALENTADO=true;
+ nxActCargar().then(()=>{const v=window.NX_ACT_V||'490a';
+  ['social/compartido/marco-r22.js','social/compartido/marco-r27.css','social/arcades/arcade-r40.js'].forEach((u,i)=>setTimeout(()=>{fetch(u+'?v='+v).catch(()=>{})},800*i));
+ }).catch(()=>{NX_PRECALENTADO=false});
+}
 function nxActEvento(ev,datos){nxActCargar().then(()=>window.nxActRegistrar?.(ev,datos)).catch(e=>console.warn('Encargos',e))}
 async function nxActServicio(id,m){if(!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;try{await nxActCargar();if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxActAbrir(id,m);}catch(e){console.warn('Actividad',e);if(NX_CIUD_SESSION===ses)toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
 function nxActTitulo(){return String(S?.distrito_act?.titulo_nombre||'').slice(0,32)}

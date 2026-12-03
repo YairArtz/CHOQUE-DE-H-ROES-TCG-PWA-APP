@@ -31,8 +31,9 @@ const NX_ACT_SERVICIOS={
  archivo_verde:{js:'social/archivo/archivo-r26.js',global:'NXArchivo',pos:[-110,21.6,-114.6],evento:'',premioId:''},      // v489 · Códice de Héroes y Galería de portadas
  posada:{js:'social/posada/posada-r24.js',global:'NXPosada',pos:[82,27,-130.1],evento:'',premioId:''},
  forja:{js:'social/forja/forja-r25.js',global:'NXForja',pos:[57.9,27,-119],evento:'temple',premioId:'temple'},
- arcade_koatl:{js:'social/arcades/arcade-r37.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
- arcade_mostro:{js:'social/arcades/arcade-r37.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'}};      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
+ arcade_koatl:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[116.5,16.2,-76.6],evento:'',premioId:'',juego:'koatl_lite'},
+ arcade_mostro:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[127.5,16.2,-76.6],evento:'',premioId:'',juego:'mostroscopy'},
+ arcade_dragon:{js:'social/arcades/arcade-r38.js',global:'NXArcade',pos:[116.5,16.2,-79.3],evento:'',premioId:'',juego:'vuelo_dragon'}};      // v506 · Vuelo de Dragón      // v502 · Mostroscopy      // v497 · Arcade Nexotlan (Lonja)      // v488 · Temple perfecto y fundición      // v487 · tablón semanal y sala de trofeos
 // v492 · Encargos y retos solo de establecimientos ya abiertos en la Aventura (nxDistAbierto vive en social-nexotlan.js)
 const NX_ACT_LUGAR={academia:'academia',ojo:'academia',memoria:'taberna',reliquia:'atelier',temple:'forja',choque:'arena',
  pruebas:'academia',ojo_aciertos:'academia',reliquias:'atelier',temples:'forja',choques:'arena'};
@@ -201,8 +202,35 @@ function nxActMostro(r){
  if(gano)window.NX_ARC_AVISO=bono?'🕹️ Mostroscopy · ¡Circuito completado! +'+bono+' monedas':'🕹️ Mostroscopy · Circuito completado. El bono ya se cobró hoy: vuelve mañana.';
  return {ok:true,monedas:bono};
 }
+// v506 · EL CABALLERO DE CRISTAL · VUELO DE DRAGÓN · 4 etapas (25 monedas por etapa) y bono de 100 al ganar.
+// Igual que Koatl: las monedas recogidas se suman (tope 100 al día) y el bono de victoria solo la PRIMERA vez.
+const NX_DRA_TOPE_DIA=100,NX_DRA_BONO=100;
+function nxActDragon(r){
+ const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ if(!r||typeof r.id_partida!=='string'||!/^[\w-]{8,80}$/.test(r.id_partida))return {ok:false};
+ if(!ent(r.nivel_maximo,1,4)||!ent(r.monedas_recogidas,0,25*r.nivel_maximo)||![0,NX_DRA_BONO].includes(r.bono_final)||r.monedas_azules!==r.monedas_recogidas+r.bono_final||
+  !ent(r.score,0,500000)||!ent(r.tiempo,0,14400)||!ent(r.dragones_rebasados??0,0,44)||!ent(r.aros??0,0,200)||!['victoria','derrota','salida'].includes(r.motivo))return {ok:false};
+ const gano=r.motivo==='victoria';
+ if(gano!==(r.bono_final===NX_DRA_BONO)||(gano&&(r.completado!==true||r.nivel_maximo!==4||r.tiempo<150)))return {ok:false};
+ const hoy=nxActFecha();let monedas=0,bono=0,ya=false;
+ const res=nxActGuardar(e=>{
+  const a=e.dragon&&typeof e.dragon==='object'?e.dragon:{};const ids=Array.isArray(a.ids)?a.ids.slice(-40):[];
+  if(ids.includes(r.id_partida)){ya=true;return 0}
+  if(a.dia!==hoy){a.dia=hoy;a.monedas=0}
+  monedas=Math.max(0,Math.min(r.monedas_recogidas,NX_DRA_TOPE_DIA-(Number(a.monedas)||0)));a.monedas=(Number(a.monedas)||0)+monedas;
+  if(gano){a.victorias=(Number(a.victorias)||0)+1;if(!a.bono_cobrado){bono=NX_DRA_BONO;a.bono_cobrado=true}}
+  a.record=Math.max(Number(a.record)||0,r.score);a.mejor_etapa=Math.max(Number(a.mejor_etapa)||0,r.nivel_maximo);
+  ids.push(r.id_partida);a.ids=ids;e.dragon=a;return monedas+bono;
+ });
+ if(!res.ok||ya)return {ok:!!res.ok&&!ya};
+ const total=monedas+bono;
+ const tx=total>0?'🕹️ Vuelo de Dragón · +'+total+' monedas'+(bono?' (¡bono por cruzar Phorus!)':''):r.monedas_recogidas>0?'🕹️ Vuelo de Dragón · Tope de monedas del día alcanzado.':'';
+ if(tx)window.NX_ARC_AVISO=tx;
+ return {ok:true,monedas:total};
+}
 function nxActArcade(r,juego){
  if(juego==='mostroscopy')return nxActMostro(r);
+ if(juego==='vuelo_dragon')return nxActDragon(r);
  if(juego!=='koatl_lite'||!r||typeof r!=='object')return {ok:false};
  const ent=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  const id=String(r.id_partida||'').slice(0,64);if(!/^[a-z0-9-]{8,64}$/i.test(id))return {ok:false};
@@ -234,6 +262,7 @@ window.nxActArcade=nxActArcade;
 // v498 · Bloque ARCADE NEXOTLAN del panel de Progreso: récord, victorias, monedas de hoy y bono del jefe.
 function nxActArcadeHtml(e,esc2){
  const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{},hoy=a.dia===nxActFecha()?Number(a.monedas)||0:0,cob=!!(a.jefe_cobrado||a.jefe);
+ const dr=e.dragon&&typeof e.dragon==='object'?e.dragon:{},drHoy=dr.dia===nxActFecha()?Number(dr.monedas)||0:0;
  const m=e.mostro&&typeof e.mostro==='object'?e.mostro:{},mHoy=m.dia===nxActFecha()&&(Number(m.pagos)||0)>=NX_MOS_PAGOS_DIA;
  const fila=(ic,tit,txt,em,ok)=>`<div class="nx-act-mis nx-act-lug${ok?' ok':''}"><b>${ic}</b><span><strong>${esc2(tit)}</strong> · ${esc2(txt)}</span><em>${esc2(em)}</em></div>`;
  const lk=id=>typeof nxArcadeAbierta==='function'&&!nxArcadeAbierta(id),req=id=>typeof nxArcadeRequisito==='function'?nxArcadeRequisito(id):'';
@@ -244,7 +273,10 @@ function nxActArcadeHtml(e,esc2){
  ${fila('★','Bono del jefe',cob?'Ya lo cobraste: ahora solo cuentan las monedas que recolectas':'+'+NX_ARC_BONO_JEFE+' monedas la primera vez que vences al jefe',cob?'COBRADO':'+'+NX_ARC_BONO_JEFE,cob)}
 `}
  ${lk('arcade_mostro')?cerrada('Mostroscopy','arcade_mostro'):`${fila('▣','Mostroscopy','Récord '+(Number(m.record)||0).toLocaleString('es-MX')+' pts · '+(Number(m.circuitos)||0)+' circuitos completados',(Number(m.circuitos)||0)>0?'JUGADO':'NUEVO',(Number(m.circuitos)||0)>0)}
- ${fila('◆','Bono de Mostroscopy','+'+NX_MOS_BONO+' monedas por el primer circuito completado de cada día',mHoy?'COBRADO HOY':'+'+NX_MOS_BONO,mHoy)}`}</div>`;
+ ${fila('◆','Bono de Mostroscopy','+'+NX_MOS_BONO+' monedas por el primer circuito completado de cada día',mHoy?'COBRADO HOY':'+'+NX_MOS_BONO,mHoy)}`}
+ ${lk('arcade_dragon')?cerrada('El Caballero de Cristal · Vuelo de Dragón','arcade_dragon'):`${fila('🐉','El Caballero de Cristal','Récord '+(Number(dr.record)||0).toLocaleString('es-MX')+' pts · '+(Number(dr.victorias)||0)+' vuelos completados',(Number(dr.victorias)||0)>0?'JUGADO':'NUEVO',(Number(dr.victorias)||0)>0)}
+ ${fila('◈','Monedas de Vuelo de Dragón hoy','las de los 4 cielos se suman a tus monedas',drHoy+'/'+NX_DRA_TOPE_DIA,drHoy>=NX_DRA_TOPE_DIA)}
+ ${fila('★','Bono de Phorus',dr.bono_cobrado?'Ya lo cobraste: ahora solo cuentan las monedas':'+'+NX_DRA_BONO+' monedas la primera vez que ganas las 4 etapas',dr.bono_cobrado?'COBRADO':'+'+NX_DRA_BONO,!!dr.bono_cobrado)}`}</div>`;
 }
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.

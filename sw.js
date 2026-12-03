@@ -65,7 +65,7 @@ try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servi
 //           aparte, al final del archivo: sus archivos grandes NO se descargan para todos los jugadores y
 //           ningún archivo del Distrito puede bloquear la instalación o la actualización de la app.
 // ================================================================
-const CACHE_NAME    = 'chh-tcg-v505';
+const CACHE_NAME    = 'chh-tcg-v506';
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre
@@ -262,6 +262,9 @@ self.addEventListener('fetch', event => {
   // v471 · Distrito Convergente: sus archivos llevan la versión en el nombre (index-r20b.pck, recursos-r20b.pck…):
   //        se guardan al usarlos y nunca se revalidan (una versión nueva = un archivo nuevo)
   if (/\/social\/(?:index|loader|recursos)-r[0-9]+[a-z0-9]*\.(?:html|pck|js)$/i.test(path)) { event.respondWith(nxDistritoFijo(req)); return; }
+  // v506 · páginas de los arcades (social/arcades/<juego>/index.html): primero la red. Servirlas desde caché mezclaba
+  //        un index.html viejo con scripts nuevos y el juego se quedaba en el menú (Mostroscopy tras el título).
+  if (/\/social\/arcades\/[^/]+\/index\.html$/i.test(path)) { event.respondWith(networkFirstTimeout(req, 'html', 4000)); return; }
   if (/\/tramo\/[^/]+\.(wasm|pck|p\d)$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
   // v332 · modelos 3D (personajes, casas): la copia guardada al instante; con red se revisa en segundo plano
   if (/\/assets\/.+\.glb$/i.test(path)) { event.respondWith(cacheFirstRevalidate(req)); return; }
@@ -714,7 +717,7 @@ async function nxVersionado(req) {
   }
 }
 // Archivos vigentes del Distrito (todo lo demás de social/index-*, loader-* y recursos-* se borra de los teléfonos)
-const NX_DISTRITO_VIGENTES = ['index-r21a', 'loader-r21a', 'recursos-r20g'];
+const NX_DISTRITO_VIGENTES = ['index-r21b', 'loader-r21b', 'recursos-r20g'];
 async function nxDistritoFijo(req) {
   const dyn = await caches.open(CACHE_DYNAMIC), key = req.url.split('?')[0];
   const cached = await dyn.match(key);

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const {roster,stages,Match,clamp,poseFrame,battleHz,VIDA_MAX,ROUND_SEG}=window.MostroCombate;
-  const input=window.MostroEntrada,nexo=window.MostroNexo,UI=window.MostroUI;
+  const input=window.MostroEntrada,nexo=window.MostroNexo;let UI=window.MostroUI;
   const $=id=>document.getElementById(id);
   const canvas=$('juego'), ctx=canvas.getContext('2d'), menu=$('menu');
   const base=window.ARTE||{};
@@ -34,7 +34,7 @@
     try {
       if(!audio){
         const Audio=window.AudioContext||window.webkitAudioContext;
-        audio=new Audio();mix=audio.createGain();mix.gain.value=.40;mix.connect(audio.destination);UI.preparar(audio,mix);
+        audio=new Audio();mix=audio.createGain();mix.gain.value=.40;mix.connect(audio.destination);UI?.preparar(audio,mix);
       }
       if(!paused&&audio.state==='suspended')audio.resume().catch(()=>{});
     }catch{}
@@ -49,7 +49,7 @@
   }
   // NEXOTLAN · todos los sonidos son 8-bit generados con código (ui8.js)
   const SFX_ALIAS={impacto:'golpe',mostroCarga:'cartel'};
-  function sfx(event){if(!sound||paused||!audio||audio.state!=='running'||!event)return;UI.son(SFX_ALIAS[event]||event);}
+  function sfx(event){if(!UI||!sound||paused||!audio||audio.state!=='running'||!event)return;UI.son(SFX_ALIAS[event]||event);}
   function sprite(target,id,seq,frame,x,y,dir=1,scale=.68) {
     const list=window.FOTOGRAMAS[id][seq-1];
     const [sx,sy,w,h,ax,ay,poseScale]=list[clamp(frame,0,list.length-1)];
@@ -505,7 +505,9 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();},{signal});
   addEventListener('pagehide',e=>{if(!e.persisted)destroy();},{signal});
   touch(matchMedia('(pointer: coarse)').matches);
-  Promise.all([...roster,...stages,{id:'titulo'},{id:'victoria'},{id:'gameover'},{id:'logo-pixel'},...roster.map(f=>({id:'portrait-'+f.id}))].map(item=>load(item.id))).then(()=>{
+  // v506 · si la página llegó sin ui8.js (index.html viejo en caché), se carga aquí antes de mostrar los menús
+  const cargaUI=UI?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ui8.js?v=5';sc.onload=()=>{UI=window.MostroUI;UI?ok():no(new Error('ui8'))};sc.onerror=()=>no(new Error('ui8.js'));document.head.appendChild(sc);});
+  Promise.all([cargaUI,...[...roster,...stages,{id:'titulo'},{id:'victoria'},{id:'gameover'},{id:'logo-pixel'},...roster.map(f=>({id:'portrait-'+f.id}))].map(item=>load(item.id))]).then(()=>{
     if(closed)return;
     nexo.listen({pausar:pause,reanudar:resume,desmontar:destroy});
     window.Mostroscopy=Object.freeze({estado:()=>({pantalla:screen,detenido:closed,

@@ -236,12 +236,15 @@ function nxActArcadeHtml(e,esc2){
  const a=e.arcade&&typeof e.arcade==='object'?e.arcade:{},hoy=a.dia===nxActFecha()?Number(a.monedas)||0:0,cob=!!(a.jefe_cobrado||a.jefe);
  const m=e.mostro&&typeof e.mostro==='object'?e.mostro:{},mHoy=m.dia===nxActFecha()&&(Number(m.pagos)||0)>=NX_MOS_PAGOS_DIA;
  const fila=(ic,tit,txt,em,ok)=>`<div class="nx-act-mis nx-act-lug${ok?' ok':''}"><b>${ic}</b><span><strong>${esc2(tit)}</strong> · ${esc2(txt)}</span><em>${esc2(em)}</em></div>`;
+ const lk=id=>typeof nxArcadeAbierta==='function'&&!nxArcadeAbierta(id),req=id=>typeof nxArcadeRequisito==='function'?nxArcadeRequisito(id):'';
+ const cerrada=(nom,id)=>`<div class="nx-act-mis nx-act-lug lock"><b>🔒</b><span><strong>${esc2(nom)}</strong><small>${esc2(req(id).replace(/^./,c=>c.toUpperCase()))}</small></span><em>BLOQUEADA</em></div>`;
  return `<div class="mp-sub">ARCADE NEXOTLAN · Lonja del Distrito</div><div class="nx-act-lista">
- ${fila('🕹️','Koatl · Los Túneles Perdidos','Récord '+(Number(a.record)||0).toLocaleString('es-MX')+' pts · '+(Number(a.victorias)||0)+' victorias',(Number(a.victorias)||0)>0?'JUGADO':'NUEVO',(Number(a.victorias)||0)>0)}
+ ${lk('arcade_koatl')?cerrada('Koatl · Los Túneles Perdidos','arcade_koatl'):`${fila('🕹️','Koatl · Los Túneles Perdidos','Récord '+(Number(a.record)||0).toLocaleString('es-MX')+' pts · '+(Number(a.victorias)||0)+' victorias',(Number(a.victorias)||0)>0?'JUGADO':'NUEVO',(Number(a.victorias)||0)>0)}
  ${fila('◈','Monedas recolectadas hoy','se suman a tus monedas de Nexotlan',hoy+'/'+NX_ARC_TOPE_DIA,hoy>=NX_ARC_TOPE_DIA)}
  ${fila('★','Bono del jefe',cob?'Ya lo cobraste: ahora solo cuentan las monedas que recolectas':'+'+NX_ARC_BONO_JEFE+' monedas la primera vez que vences al jefe',cob?'COBRADO':'+'+NX_ARC_BONO_JEFE,cob)}
- ${fila('▣','Mostroscopy','Récord '+(Number(m.record)||0).toLocaleString('es-MX')+' pts · '+(Number(m.circuitos)||0)+' circuitos completados',(Number(m.circuitos)||0)>0?'JUGADO':'NUEVO',(Number(m.circuitos)||0)>0)}
- ${fila('◆','Bono de Mostroscopy','+'+NX_MOS_BONO+' monedas por el primer circuito completado de cada día',mHoy?'COBRADO HOY':'+'+NX_MOS_BONO,mHoy)}</div>`;
+`}
+ ${lk('arcade_mostro')?cerrada('Mostroscopy','arcade_mostro'):`${fila('▣','Mostroscopy','Récord '+(Number(m.record)||0).toLocaleString('es-MX')+' pts · '+(Number(m.circuitos)||0)+' circuitos completados',(Number(m.circuitos)||0)>0?'JUGADO':'NUEVO',(Number(m.circuitos)||0)>0)}
+ ${fila('◆','Bono de Mostroscopy','+'+NX_MOS_BONO+' monedas por el primer circuito completado de cada día',mHoy?'COBRADO HOY':'+'+NX_MOS_BONO,mHoy)}`}</div>`;
 }
 
 // Panel de PROGRESO del menú de pausa: encargos del día y títulos.

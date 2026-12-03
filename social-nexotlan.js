@@ -33,7 +33,17 @@ function nxSectorAbierto(sec){if(!sec)return true;try{if(EDITOR)return true;cons
 function nxDistLugar(id){return NX_DIST_LUGARES.find(x=>x.id===id)||null}
 function nxDistAbierto(id){const l=nxDistLugar(id);return !l||nxSectorAbierto(l.sector)}
 function nxDistRequisito(id){const l=nxDistLugar(id);if(!l||!l.sector)return '';try{if(DEMO&&!DEMO_D.has(l.sector))return 'Versión completa';const d=DIST.find(x=>x.id===l.sector);return 'Se abre en '+String(d?.nombre||l.sector)}catch(e){return ''}}
-function nxDistCerrados(){const r={};for(const l of NX_DIST_LUGARES){if(!l.sector||nxDistAbierto(l.id))continue;let fin;try{fin=DEMO&&!DEMO_D.has(l.sector)?'Esta parte del Distrito llega con la versión completa del Modo Aventura.':'Abriremos cuando llegues a '+String(DIST.find(x=>x.id===l.sector)?.nombre||l.sector)+' en la Aventura. ¡Te espero!'}catch(e){fin='Abriremos más adelante en tu Aventura.'}r[l.id]=l.cerrado+'|'+fin}return r}
+// v505 · ARCADE NEXOTLAN progresivo: cada máquina se enciende al COMPLETAR un distrito de la Aventura
+// (completar = vencer a su guardián; sin guardián, a todos sus rivales). La demo solo alcanza a Koatl.
+const NX_ARCADE_REQ={arcade_koatl:'puerta',arcade_mostro:'archivos'};
+const NX_ARCADE_INFO={arcade_koatl:{nombre:'KOATL · LOS TÚNELES PERDIDOS',img:'social/arcades/koatl_lite/ui/titulo.webp',txt:'Recorre los túneles con Koatl: las monedas azules que recolectes se suman a tus monedas de Nexotlan, y vencer al jefe por primera vez da un bono.'},
+ arcade_mostro:{nombre:'MOSTROSCOPY',img:'social/arcades/mostroscopy/arte/titulo.webp',txt:'Peleas 8-bit de monstruos: completa el circuito de cuatro rivales y gana el bono del día.'}};
+function nxDistritoCompleto(id){try{if(EDITOR)return true;const d=DIST.find(x=>x.id===id);if(!d)return true;if(DEMO&&!DEMO_D.has(id))return false;if(!distritoAbierto(d))return false;
+ const pr=progresoDistrito(d);return pr.guard.length?pr.guard.every(p=>vencido(p.id)):pr.tot>0&&pr.ven>=pr.tot}catch(e){return true}}
+function nxArcadeAbierta(id){const r=NX_ARCADE_REQ[id];return !r||nxDistritoCompleto(r)}
+function nxArcadeRequisito(id){const r=NX_ARCADE_REQ[id];try{if(DEMO&&!DEMO_D.has(r))return 'llega con la versión completa del Modo Aventura';return 'se enciende al completar '+String(DIST.find(x=>x.id===r)?.nombre||r)+' en la Aventura'}catch(e){return 'se enciende más adelante en tu Aventura'}}
+function nxDistCerrados(){const r={};
+ for(const id in NX_ARCADE_REQ)if(!nxArcadeAbierta(id))r[id]=(NX_ARCADE_INFO[id]?.nombre||'ARCADE')+' · '+nxArcadeRequisito(id);for(const l of NX_DIST_LUGARES){if(!l.sector||nxDistAbierto(l.id))continue;let fin;try{fin=DEMO&&!DEMO_D.has(l.sector)?'Esta parte del Distrito llega con la versión completa del Modo Aventura.':'Abriremos cuando llegues a '+String(DIST.find(x=>x.id===l.sector)?.nombre||l.sector)+' en la Aventura. ¡Te espero!'}catch(e){fin='Abriremos más adelante en tu Aventura.'}r[l.id]=l.cerrado+'|'+fin}return r}
 function nxDistCandado(id){if(nxDistAbierto(id))return false;const l=nxDistLugar(id);try{toast('🔒 '+l.nombre+' · '+nxDistRequisito(id))}catch(e){}return true}
 function nxPortadaVisible(o){return !!o&&nxSectorAbierto(NX_PORTADAS_SECTOR[o.id])}
 function nxSocialTestersConfig(lista){
@@ -169,7 +179,7 @@ async function nxSocialAbrir(pos=null){
  nxSocialCerrar(true);NX_SOCIAL_ACCESO=acceso;nxActCargar().catch(()=>{});NX_R14_PARTIDA=S;NX_R14_SLOT=SLOT;if(!pos){NX_CIUD_METRICAS=[];NX_CIUD_TRANSICIONES=[];}NX_CIUD_PAUSA_T=-Infinity;try{window.nxPaso?.("__pre");nxSocialPrecargarVoces()}catch(e){};musica("assets/nexotlan/musica/atrio.mp3");nxSocialInicioCarga('inicio');irA('sSocial');nxSocialMostrarCarga();nxSocialCederControl();
  const f=document.getElementById('nxSocialFrame'),m=document.getElementById('nxSocialMetrica');m.textContent='Cargando…';
  NX_CIUD_SESSION=NXSocial.open({frame:f,acceso,perfil:{nombre:String(S.nombre||(esHeroina()?'Heroína':'Héroe')).slice(0,18),modelo:esHeroina()?'heroina':'heroe',monedas:S.monedas||0,dia:(S.dia||0)+1,dia_nombre:diaNombre(S.dia),avatar:avatarPerfil()?new URL(avatarPerfil(),location.href).href:'',titulo:nxActTitulo(),pos,ropa:nxSocialRopa(),recompensas_r14:nxR14Escena(),sitios:nxSitiosEscena(),cerrados:nxDistCerrados(),cofres_r14:nxR14Cofres()},onSalir:()=>{nxSocialCerrar(true);abrirMenu()},onServicio:nxSocialServicio,onArena:nxSocialPartidaArena,onArenaCancelar:nxSocialCancelarArena,onEscenaLista:m=>{nxSocialOpciones();if(NX_CIUD_CARGA&&m.fase===NX_CIUD_CARGA.fase)nxSocialTerminarCarga(true)},onSuspendido:()=>{NX_CIUD_SUSPENDIDO=true},onError:m=>nxSocialErrorCarga(m.mensaje||'Error de carga'),onPausa:nxSocialTogglePausa,onPausaEstado:nxSocialPausaEstado,onVoz:nxSocialVoz,onChatSelector:on=>{NX_CIUD_CHAT=on},onPortal:m=>{NX_CIUD_PORTAL=m.on===true},onPaso:s=>{try{window.nxPaso?.(s)}catch(e){}},onAgua:nxSocialAgua,onDescansar:nxSocialDescansar,onVozHeroe:on=>{try{vozMusica(on)}catch(e){}},onExportar:nxSocialDescargarMetricas,onMetricas:v=>{if(![v.fps,v.ms,v.draw,v.remotos].every(Number.isFinite))return;nxSocialVeloSeguro();m.textContent=`${Math.round(v.fps)} FPS · ${v.ms.toFixed(1)} ms · ${Math.round(v.draw)} llamadas · ${v.remotos} jugadores`;NX_CIUD_METRICAS.push({t:new Date().toISOString(),fps:v.fps,ms:v.ms,draw:v.draw,remotos:v.remotos,conectados:Number.isFinite(v.conectados)?v.conectados:null,x:Number.isFinite(v.x)?v.x:null,y:Number.isFinite(v.y)?v.y:null,z:Number.isFinite(v.z)?v.z:null,interior:typeof v.interior==='string'?v.interior:'',anim:typeof v.anim==='string'?v.anim:'',carrera:v.carrera===true,cam_y:Number.isFinite(v.cam_y)?v.cam_y:null,efectos:Number.isFinite(v.efectos)?v.efectos:null,max_frame_ms:v.max_frame_ms,frames_lentos:v.frames_lentos,pasos:v.pasos,npc_activos:v.npc_activos,cpu_max_us:v.cpu_max_us||null,motor_process_ms:v.motor_process_ms??null,motor_physics_ms:v.motor_physics_ms??null,red:v.red||null,calidad:v.calidad||null});if(NX_CIUD_METRICAS.length>3600)NX_CIUD_METRICAS.shift();if(NX_CIUD_PAUSA&&MP?.tab==='op')nxSocialDatos()}});
- f.src='social/index-r20z.html?v=502r20z';nxSocialCrearPausa();
+ f.src='social/index-r21a.html?v=505r21a';nxSocialCrearPausa();
 }
 let NX_CIUD_RETORNO=null,NX_CIUD_VOLVER_ORIGINAL=null,NX_CIUD_SERVICIO=null,NX_CIUD_SUSPENDIDO=false,NX_CIUD_CARGA=null;
 const nxSocialEspera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -214,6 +224,7 @@ async function nxSocialServicio(id,m={}){
  if(id.startsWith('sit_')){await nxSitioDistrito(id,m);return}
  if(!NX_CIUD_SESSION||!S||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;
  if(nxDistCandado(id))return;      // v492 · establecimiento aún cerrado en la Aventura
+ if(NX_ARCADE_REQ[id]&&!nxArcadeAbierta(id)){toast('🔒 '+(NX_ARCADE_INFO[id]?.nombre||'Arcade')+' · '+nxArcadeRequisito(id));return;}
  if(id==='academia'){await nxAcademiaServicio(m);return;}
  if(id==='taberna'||id==='atelier'||id==='archivo_verde'||id==='posada'||id==='forja'||id==='arcade_koatl'||id==='arcade_mostro'){await nxActServicio(id,m);return;}
  if(id==='sitho'||id==='modista'){
@@ -238,7 +249,7 @@ async function nxSocialServicio(id,m={}){
 
 }
 function nxSocialDescargarMetricas(){
- const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v502-r20z',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const data={version:NX_R14_FALLBACK?'v447-r12-recuperacion':'v505-r21a',navegador:navigator.userAgent,fecha:new Date().toISOString(),muestras:NX_CIUD_METRICAS,transiciones:NX_CIUD_TRANSICIONES};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nexotlan_rendimiento_beta.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 addEventListener('pagehide',()=>nxSocialCerrar(true));
 
@@ -401,7 +412,7 @@ async function nxSocialPartidaArena(ctx){
 // para que cualquier actividad (incluida la Arena) cuente para los encargos del día.
 let NX_ACT_PROMESA=null;
 function nxActCargar(){if(window.nxActRegistrar)return Promise.resolve();if(NX_ACT_PROMESA)return NX_ACT_PROMESA;
- NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=502a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
+ NX_ACT_PROMESA=new Promise((resolve,reject)=>{const sc=document.createElement('script');let t;const fin=err=>{clearTimeout(t);sc.onload=sc.onerror=null;if(err){sc.remove();NX_ACT_PROMESA=null;reject(err)}else resolve()};sc.src='social/compartido/actividades-r27.js?v=505a';sc.onload=()=>fin();sc.onerror=()=>fin(Error('Módulo no disponible'));t=setTimeout(()=>fin(Error('Tiempo de carga excedido')),9000);document.head.appendChild(sc)});return NX_ACT_PROMESA;}
 function nxActEvento(ev,datos){nxActCargar().then(()=>window.nxActRegistrar?.(ev,datos)).catch(e=>console.warn('Encargos',e))}
 async function nxActServicio(id,m){if(!NX_CIUD_SESSION||NX_CIUD_RETORNO||NX_CIUD_CARGA)return;const ses=NX_CIUD_SESSION;try{await nxActCargar();if(NX_CIUD_SESSION===ses&&!NX_CIUD_RETORNO&&!NX_CIUD_CARGA)await window.nxActAbrir(id,m);}catch(e){console.warn('Actividad',e);if(NX_CIUD_SESSION===ses)toast('Actividad no disponible ('+String(e?.message||e).slice(0,80)+'). Intenta nuevamente.');}}
 function nxActTitulo(){return String(S?.distrito_act?.titulo_nombre||'').slice(0,32)}
@@ -518,3 +529,19 @@ async function nxSocialDescansar(){
   toast(r.bono?'🌙 ¡Bien descansado! Tu próxima recompensa de minijuego hoy vale 50 % más.':'🌙 Descansaste: comienza un nuevo día de viaje.');
  }catch(e){console.warn('Descansar',e)}finally{NX_DESCANSANDO=false}
 }
+
+// v505 · Aviso en el Modo Aventura cuando se enciende una máquina del Arcade (una vez por partida, con el mapa libre)
+function nxArcadeAviso(){
+ try{
+  if(!S||EDITOR||document.hidden||typeof nxSocialVisible!=='function'||!nxSocialVisible())return;
+  if(!$('sMapa')?.classList.contains('on')||document.querySelector('.modal.on,.sob.on,.dlg.on,#nxTrans.on')||!$('carga').hidden)return;
+  S.avisos_arcade=S.avisos_arcade&&typeof S.avisos_arcade==='object'?S.avisos_arcade:{};
+  const id=Object.keys(NX_ARCADE_REQ).find(k=>!S.avisos_arcade[k]&&nxArcadeAbierta(k));if(!id)return;
+  S.avisos_arcade[id]=Date.now();guardar();const i=NX_ARCADE_INFO[id];
+  try{if(!MUTE)sonMonedas()}catch(_){}
+  mensaje('🕹️ ¡NUEVA MÁQUINA EN EL ARCADE!',`<img src="${i.img}" alt="" style="display:block;width:100%;max-width:340px;margin:0 auto 10px;image-rendering:pixelated;border:2px solid #f0a52c;box-shadow:0 0 18px rgba(240,165,44,.45)">
+   <b style="font-size:17px;color:#ffd166">${esc(i.nombre)}</b><br>ya está encendida en el <b>Arcade Nexotlan</b>, la Lonja del Distrito Convergente.<br>
+   <span style="color:var(--muted)">${esc(i.txt)}</span><br><span style="color:var(--muted)">Entra desde <b>🌐 DISTRITO CONVERGENTE</b> en el menú.</span>`,[['¡GENIAL!','gold']]);
+ }catch(e){}
+}
+setInterval(nxArcadeAviso,1100);

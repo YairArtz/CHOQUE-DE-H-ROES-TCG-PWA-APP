@@ -2402,6 +2402,8 @@ function activarDemo() {
   fetch(DIR + String(CFG.demo_texto || 'demo.txt'), { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => { DEMO_TXT = (parseTxt(t || '').find(x => x._sec === 'demo')) || {}; }).catch(() => { DEMO_TXT = {}; });
 }
 function demoBloqueo(que) { toast('🔒 ' + que + ' está disponible en la versión completa'); }
+// v517 · compra hecha durante la demo: se aplica en cuanto el jugador está en la portada
+setInterval(() => { if (window._nxCompraLista && DEMO && $('sTitulo') && $('sTitulo').classList.contains('on')) { window._nxCompraLista = false; location.reload(); } }, 1500);
 // ═══════════ v383 · RECOMPENSA DE EXPLORADOR DE NEXOTLAN (paso del demo a la versión final) ═══════════
 // Las partidas que se jugaron en el demo (o que existían antes de esta versión) quedan marcadas. Cuando se publique la versión final,
 // en [config] de mapa.txt se pone  explorador = si  y, una sola vez por partida:
@@ -2440,13 +2442,15 @@ function pantallaDemo() {
     <p class="df-sub">${e(T.subtitulo || '')}</p>
     ${pts.length ? `<div class="df-enc">${e(T.encabezado || 'En la versión completa:')}</div><ul>${pts.map((p, i) => `<li style="animation-delay:${0.5 + i * 0.22}s"><span class="df-ico">${e(p[0])}</span><span><b>${e(p[1] || '')}</b> ${e(p[2] || '')}</span></li>`).join('')}</ul>` : ''}
     <p class="df-nota">${e(T.nota || '')}</p>
-    <div class="df-disp">${e(T.disponible || 'Disponible próximamente en la Tienda Digital de la app.')}</div>
-    <div class="df-btns"><button class="bt gold" id="dfSeguir">${e(T.boton_seguir || 'SEGUIR EXPLORANDO')}</button><button class="bt sec" id="dfMenu">${e(T.boton_menu || 'VOLVER AL MENÚ')}</button></div>
+    <div class="df-disp">${e(T.disponible || 'Ya disponible en la Tienda Digital de la app.')}</div>
+    <div class="df-btns">${String(T.boton_tienda || '').trim().toLowerCase() === 'no' ? '' : `<button class="bt gold" id="dfTienda">${e(T.boton_tienda || 'OBTENER LA VERSIÓN COMPLETA')}</button>`}<button class="bt ${String(T.boton_tienda || '').trim().toLowerCase() === 'no' ? 'gold' : 'sec'}" id="dfSeguir">${e(T.boton_seguir || 'SEGUIR EXPLORANDO')}</button><button class="bt sec" id="dfMenu">${e(T.boton_menu || 'VOLVER AL MENÚ')}</button></div>
     <div class="df-der">${e(der[0] || '')}${der[1] ? '<small>' + e(der[1]) + '</small>' : ''}</div></div>`;
   document.body.appendChild(ov);
   ov.querySelector('#dfSeguir').onclick = () => ov.remove();
   ov.querySelector('#dfMenu').onclick = () => { ov.remove(); irA('sTitulo'); };
-  try { ov.querySelector('#dfSeguir').focus(); } catch (x) {}
+  const bt = ov.querySelector('#dfTienda');      // v517 · directo al producto en la Tienda Digital
+  if (bt) bt.onclick = () => { const sku = String(CFG.sku_completo || 'nexotlan_aventura').trim().toLowerCase(); if (window.CHH_COMPRAS) CHH_COMPRAS.irATienda(sku); else location.href = 'tienda.html?sec=premium&sku=' + encodeURIComponent(sku); };
+  try { (bt || ov.querySelector('#dfSeguir')).focus(); } catch (x) {}
 }
 const tieneDLC = sku => !sku || EDITOR || TESTER_DLC || !!(window.CHH_COMPRAS && CHH_COMPRAS.tiene(sku));
 let DATA = { cartas: [], barajas: [] }, CARD = {}, GALI = {};
@@ -6899,9 +6903,24 @@ $('dCaja').addEventListener('click', e => { if (!e.target.closest('.d-ops')) { e
   if (data.status === 'fulfilled') { DATA = data.value || DATA; (DATA.cartas || []).forEach(c => { if (c && c.id) CARD[c.id] = c; }); }
   if (gal.status === 'fulfilled') (gal.value || []).forEach(x => { if (x && x.id != null) GALI[String(x.id)] = x; });
   if (!DIST.length || !PTS.length) { quitarCarga(); $('tInfo').innerHTML = '⚠ No se pudo leer <b>assets/nexotlan/mapa.txt</b>.'; return; }
-  if (demoPend) {
+  // v517 · LANZAMIENTO: quien compró el Modo Aventura (SKU de sku_completo en [config], por defecto nexotlan_aventura)
+  //        juega la versión completa. La compra sale de la hoja "Compras" (canje de código CDH, Mercado Pago o preventa).
+  //        Los DLC siguen aparte: cada uno se revisa con su propio SKU.
+  const SKU_COMPLETO = String(CFG.sku_completo || 'nexotlan_aventura').trim().toLowerCase();
+  let compro = false;
+  if (demoPend && window.CHH_COMPRAS && yo) {
+    compro = CHH_COMPRAS.tiene(SKU_COMPLETO);
+    if (!compro) {      // sin la compra en caché: se pregunta al servidor (máx. 6 s; sin red se queda la demo)
+      try { await Promise.race([CHH_COMPRAS.sincronizar(true), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+      compro = CHH_COMPRAS.tiene(SKU_COMPLETO);
+    }
+  }
+  if (demoPend && !compro) {
     if (!/^(si|sí|1|true)$/i.test(String(CFG.demo || '').trim())) { bloqueoPruebas(); return; }
     activarDemo();
+    // Si compra mientras juega la demo (p. ej. en la Tienda de otra pestaña), al volver a la portada se abre la versión completa
+    if (window.CHH_COMPRAS) CHH_COMPRAS.alCambiar(() => { if (CHH_COMPRAS.tiene(SKU_COMPLETO)) window._nxCompraLista = true; });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && window.CHH_COMPRAS) CHH_COMPRAS.sincronizar(); });
   }
   // La partida se guarda sola en este dispositivo en cada cambio; la nube se sincroniza en segundo plano
   // (si la nube tarda o falla, el modo sigue funcionando con la copia local).

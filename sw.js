@@ -65,7 +65,7 @@ try { importScripts('./config.js'); } catch (e) {}   // direcciones de los servi
 //           aparte, al final del archivo: sus archivos grandes NO se descargan para todos los jugadores y
 //           ningún archivo del Distrito puede bloquear la instalación o la actualización de la app.
 // ================================================================
-const CACHE_NAME    = 'chh-tcg-v516';   // v516 · renueva la página de inicio (se guardó la de Caos Urbano por error el 10 dic)
+const CACHE_NAME    = 'chh-tcg-v517';   // v517 · lanzamiento del Modo Aventura (compra nexotlan_aventura = versión completa)
 const CACHE_DYNAMIC = 'chh-paginas-v1';    // estable: páginas/JSON/JS visitados (NO subir; lo precargado se renueva solo)
 const CACHE_IMG     = 'chh-img-v1';      // estable: imágenes, fuentes y PDFs. Subir SOLO si reemplazas imágenes con el mismo nombre
 const CACHE_AUDIO   = 'chh-audio-v1';    // estable: pistas de bgm.js. Subir SOLO si reemplazas un .mp3 con el mismo nombre

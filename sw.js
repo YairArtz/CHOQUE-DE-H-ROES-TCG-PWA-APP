@@ -321,7 +321,7 @@ async function checkNoticias() {
     icon:    './icon-192.png',
     badge:   './icon-192.png',
     tag:     'noticia',
-    data:    { url: './noticias.html' },
+    data:    { url: primera.link ? './' + String(primera.link).replace(/^\.?\//, '') : './noticias.html' },   // v517 · al tocarla abre el enlace de la noticia
     vibrate: [200, 100, 200]
   });
 }

@@ -124,6 +124,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .row{position:relative;display:flex;align-items:center;gap:14px;padding:11px 26px 11px 12px;min-height:62px;
   background:linear-gradient(90deg,rgba(var(--nx-k5),.94),rgba(var(--nx-k5),.7));border:1px solid var(--line);
   clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transition:background .15s,transform .15s}
+/* ═══ v517 · banda del Modo Aventura (JUGAR, hasta arriba) ═══ */
+.row.ban.ban-aventura{background:#0a0f33 url('assets/nexotlan/titulo/menu_aventura.webp') center 45%/cover no-repeat;border-color:rgba(54,214,255,.45)}
+.row.ban.ban-aventura:hover,.row.ban.ban-aventura:focus-visible{background:#0a0f33 url('assets/nexotlan/titulo/menu_aventura.webp') center 45%/cover no-repeat;border-color:#36d6ff;box-shadow:0 0 0 2px rgba(54,214,255,.5),0 0 22px rgba(54,214,255,.35)}
+.row.ban.ban-aventura::after{background:radial-gradient(ellipse 46% 80% at 50% 50%,rgba(5,8,26,.72),rgba(5,8,26,.25) 75%,transparent),linear-gradient(180deg,transparent 45%,rgba(5,8,26,.65))}
+.row.ban.ban-aventura .bn-logo{left:50%;top:9%;height:auto;width:min(78%,420px);max-height:56%;object-fit:contain;translate:-50% 0;z-index:2;filter:drop-shadow(0 3px 10px rgba(0,0,0,.8))}
+.row.ban.ban-aventura .bn-t{top:auto;bottom:9%;translate:-50% 0;width:88%}
+.row.ban.ban-aventura .bn-t span{margin-top:5px;font-size:12.5px;line-height:1.25}
+.row.ban.ban-aventura:hover .bn-logo,.row.ban.ban-aventura:focus-visible .bn-logo{transform:scale(1.04)}
 /* ═══ v437 · bandas de las tiendas (TIENDA → Tienda digital / Tienda online) ═══ */
 .row.ban{display:block;height:clamp(118px,17vh,150px);min-height:0;padding:0;overflow:hidden;isolation:isolate;border:1px solid rgba(245,200,66,.32);border-radius:10px;
   background:#0a0f33 url('assets/nexotlan/titulo/escena/fondo.webp') center 32%/cover no-repeat;clip-path:none;--sep:min(150px,25%)}
@@ -308,10 +316,10 @@ footer{position:fixed;left:var(--safeL);bottom:2px;font-size:11px;color:#5d6893;
 // ════════════════════════════════════════════════════════════
 const SECCIONES = [
   { id:'jugar', txt:'JUGAR', big:true, c:'#ff3d6b', hint:'Simulador, Arcade, Aventura y más', items:[
+    { href:'nexotlan.html', ban:'aventura', t:'Modo Aventura', d:'Explora la isla y vence a sus guardianes', gate:true },   // v517 · destacado arriba con el logo
     { href:'misiones.html', ic:'📜', t:'Misiones', d:'Retos diarios y semanales que dan Hero Pesos' },
     { href:'simulacion.html', ic:'🤖', t:'Simulación de batalla', d:'Juega una partida contra la CPU' },
     { href:'arcade.html', ic:'🕹', t:'Modo Arcade', d:'15 rivales y un jefe final. Tu progreso se guarda' },
-    { href:'nexotlan.html', ic:'🗺️', t:'Aventura: Nexotlan', d:'Explora la ciudad, reta rivales y vence a sus guardianes', gate:true },
     { href:'online.html', ic:'🌐', t:'Choque online', d:'Reta a un amigo con un código de sala' },
     { href:'tutorial.html', ic:'🎮', t:'Aprende a jugar', d:'Partida guiada con el Guardián del Nexo' },
     { href:'calculadora.html', ic:'⚔️', t:'Calculadora', d:'Contadores y zonas para partidas con cartas físicas' } ] },
@@ -342,6 +350,10 @@ const SECCIONES = [
 // v437 · TIENDA: las dos tiendas se eligen con su banda del splash (2 personajes cada una, simétricos)
 const BAN_E = 'assets/nexotlan/titulo/escena/';
 function banTienda(it) {
+  if (it.ban === 'aventura') {     // v517 · lanzamiento: banda del Modo Aventura con el logo de Nexotlan
+    return '<img class="bn-logo" src="assets/nexotlan/titulo/logo.png" alt="Nexotlan">' +
+      '<div class="bn-t"><small>' + (NX_COMPLETO ? 'MODO AVENTURA' : 'YA DISPONIBLE') + '</small><span>' + (NX_COMPLETO ? it.d : 'Prueba la demo gratis o cómprala en la Tienda') + '</span></div>';
+  }
   if (it.ban === 'mercado') {      // v438 · el Héroe y la Heroína intercambian cartas en el mercado (las cartas apuntan al título)
     const M = 'assets/tienda/mercado/';
     return '<i class="bn-f"></i><img class="bn-i" src="' + M + 'heroe.webp" alt="" onerror="this.remove()"><img class="bn-d" src="' + M + 'heroina.webp" alt="" onerror="this.remove()">' +
@@ -353,7 +365,7 @@ function banTienda(it) {
     '<div class="bn-t"><small>' + it.t.toUpperCase() + '</small><b>' + (it.ban === 'online' ? 'PREVENTAS Y PRODUCTOS' : 'LO MEJOR DEL MULTIVERSO') + '</b><span>' + it.d + '</span></div>';
 }
 const $ = id => document.getElementById(id);
-let NX_OK = false;
+let NX_OK = false, NX_COMPLETO = false;
 
 // ── Menú grande ──
 const menu = $('menu');
@@ -496,7 +508,7 @@ Promise.all([fetch('assets/nexotlan/testers.txt', { cache: 'no-cache' }).then(r 
   const tester = l.includes('*') || (id && l.includes(id)) || compro;
   const demo = /^[ \t]*demo[ \t]*=[ \t]*(si|sí|1|true)[ \t]*$/im.test(mapa || '');
   if (tester || demo) {
-    NX_OK = true;
+    NX_OK = true; NX_COMPLETO = !!tester;
     $('pass').href = 'nexotlan.html'; $('passT').textContent = tester ? 'AVENTURA: NEXOTLAN' : 'AVENTURA: NEXOTLAN · DEMO';
     $('passS').textContent = tester ? 'Recorre la ciudad entre dimensiones y vence a sus guardianes.' : 'Prueba gratis la demo: cruza la Puerta de Obsidiana y llega al Mercado.';
     $('passImg').style.backgroundImage = "url('assets/nexotlan/titulo/titulo.jpg')";
@@ -521,7 +533,9 @@ try { const s = JSON.parse(localStorage.getItem('chh_secciones_visitadas') || '[
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { scope: './' })
-      .then(function (reg) { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); setTimeout(function () { reg.update().catch(function () {}); }, 5000); })
+      .then(function (reg) { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); setTimeout(function () { reg.update().catch(function () {}); }, 5000);
+        // v517 · al abrir la app se revisan noticias y torneos nuevos (notificación a quien ya las tiene activadas)
+        setTimeout(function () { try { if (window.Notification && Notification.permission === 'granted') navigator.serviceWorker.ready.then(function (r) { r.active && r.active.postMessage({ type: 'CHECK_UPDATES' }); }); } catch (e) {} }, 8000); })
       .catch(function (err) { console.log('[PWA] SW error:', err); });
   });
 }
